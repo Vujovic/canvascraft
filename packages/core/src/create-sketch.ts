@@ -107,14 +107,19 @@ export async function createSketch<T extends ContextType = "2d">(
   const draw = () => {
     if (!hooks.render) return
     if (context instanceof CanvasRenderingContext2D) {
-      context.save()
       const { background } = settings
-      if (background === "transparent") {
-        context.clearRect(0, 0, canvas.width, canvas.height)
-      } else if (background) {
-        context.fillStyle = background
-        context.fillRect(0, 0, canvas.width, canvas.height)
+      if (background) {
+        context.save()
+        if (background === "transparent") {
+          context.clearRect(0, 0, canvas.width, canvas.height)
+        } else {
+          context.fillStyle = background
+          context.fillRect(0, 0, canvas.width, canvas.height)
+        }
+        context.restore()
       }
+
+      context.save()
       context.scale(props.scaleX, props.scaleY)
       hooks.render(props)
       context.restore()

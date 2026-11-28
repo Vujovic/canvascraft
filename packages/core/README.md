@@ -10,15 +10,15 @@ pnpm add @canvascraft/core
 ```
 
 ```ts
-import {createSketch, defineSketch, createRandom} from "@canvascraft/core"
+import { createSketch, defineSketch, createRandom } from "@canvascraft/core"
 
-const circles = defineSketch({dimensions: "A4", units: "cm", pixelsPerInch: 300, background: "#f4efe6"}, () => {
-    const random = createRandom("seed")
-    return ({context, width, height}) => {
-        context.beginPath()
-        context.arc(width / 2, height / 2, random.range(2, 6), 0, Math.PI * 2)
-        context.fill()
-    }
+const circles = defineSketch({ dimensions: "A4", units: "cm", pixelsPerInch: 300, background: "#f4efe6" }, () => {
+  const random = createRandom("seed")
+  return ({ context, width, height }) => {
+    context.beginPath()
+    context.arc(width / 2, height / 2, random.range(2, 6), 0, Math.PI * 2)
+    context.fill()
+  }
 })
 
 await createSketch(document.querySelector("canvas")!, circles.sketch, circles.settings)
@@ -29,7 +29,7 @@ await createSketch(document.querySelector("canvas")!, circles.sketch, circles.se
 ## Settings
 
 | Setting                                | Default     |                                                  |
-|----------------------------------------|-------------|--------------------------------------------------|
+| -------------------------------------- | ----------- | ------------------------------------------------ |
 | `dimensions`                           | fill parent | `[w, h]` in `units`, or `'A4'`, `'letter'`, …    |
 | `units` / `pixelsPerInch`              | `'px'` / 72 | draw in cm/mm/in; ppi sets export resolution     |
 | `orientation`, `bleed`                 |             |                                                  |

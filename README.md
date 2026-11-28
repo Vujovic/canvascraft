@@ -5,22 +5,21 @@ you write a sketch, and canvascraft handles sizing (including print sizes in cm,
 high-resolution PNG export and frame-perfect loop recording.
 
 | Package                                |                                                                  |                                                                                                           |
-|----------------------------------------|------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| -------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | [`@canvascraft/core`](./packages/core) | Framework-agnostic engine, seeded random and noise, math helpers | [![npm](https://img.shields.io/npm/v/@canvascraft/core)](https://www.npmjs.com/package/@canvascraft/core) |
 | [`@canvascraft/vue`](./packages/vue)   | `<Sketch>`, `<SketchControls>` and `useSketch` for Vue 3.5+      | [![npm](https://img.shields.io/npm/v/@canvascraft/vue)](https://www.npmjs.com/package/@canvascraft/vue)   |
 
 ## At a glance
 
 ```ts
-import {createRandom, defineSketch} from "@canvascraft/core"
+import { createRandom, defineSketch } from "@canvascraft/core"
 
 export default defineSketch(
-    {dimensions: "A4", units: "cm", pixelsPerInch: 300, animate: true, duration: 4, fps: 30, background: "#f4efe6"},
-    () => {
-        const random = createRandom("seed") // same seed, same piece
-        return ({context, width, height, playhead}) => {
-        }
-    },
+  { dimensions: "A4", units: "cm", pixelsPerInch: 300, animate: true, duration: 4, fps: 30, background: "#f4efe6" },
+  () => {
+    const random = createRandom("seed") // same seed, same piece
+    return ({ context, width, height, playhead }) => {}
+  },
 )
 ```
 
