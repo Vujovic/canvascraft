@@ -1,13 +1,13 @@
 # @canvascraft/vue
 
 Vue 3 components for [`@canvascraft/core`](https://www.npmjs.com/package/@canvascraft/core): creative-coding sketches
-with print sizes, an animation loop, PNG export and loop recording.
+with print sizes, an animation loop, PNG export and loop recording, that redraw when your reactive state changes.
 
 ```sh
 pnpm add @canvascraft/core @canvascraft/vue
 ```
 
-Requires Vue 3.5+.
+Requires Vue 3.5+. Sketches, settings and helpers all come from `@canvascraft/core`; see its README for the full list.
 
 ## Usage
 
@@ -48,17 +48,105 @@ import circles from "./sketches/circles"
 </template>
 ```
 
-`<Sketch>` fills its parent, so give the parent a height. `<SketchControls>` is an optional toolbar.
+`<Sketch>` fills its parent, so give the parent a height. `<SketchControls>` is an optional toolbar with play/pause, a
+timeline, export and record buttons.
 
-**Hotkeys:** ⌘/Ctrl+S export · ⌘/Ctrl+Shift+S record loop · Space play/pause · Esc cancel recording
+## Reactive sketches
 
-## Settings
+The render function runs inside a Vue effect. Any reactive value it reads (a `ref`, a `reactive` object, a store) is
+tracked, and changing it redraws the sketch on the next frame. Nothing else is needed, even for sketches that don't
+animate:
 
-| Setting         | Default                 | Description                                                                                       |
-| --------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `dimensions`    | fill parent             | `[width, height]` in `units`, or `"A3"`–`"A6"`, `"letter"`, `"tabloid"`, `"postcard"`, `"poster"` |
-| `units`         | `"px"` or preset's unit | `"px"`, `"in"`, `"cm"`, `"mm"`, `"pt"`: what you draw in                                          |
-| `pixelsPerInch` | `72`                    | Export resolution for physical units (use `300` for print)                                        |
-| `orientation`   |                         | `"portrait"` or `"landscape"`                                                                     |
-| `bleed`         | `0`                     | Extra margin around the trim, in `units`                                                          |
-| `scaleToFit`    | `true`                  | Shrink the canvas to fit its parent (never enlarges)                                              |
+```ts
+// params.ts
+import { reactive } from "vue"
+
+export const params = reactive({ count: 12, radius: 0.4 })
+```
+
+```ts
+// sketches/grid.ts
+import { defineSketch } from "@canvascraft/core"
+import { params } from "../params"
+
+export default defineSketch({ dimensions: [10, 10], units: "cm" }, () => ({ context, width }) => {
+  const step = width / params.count
+  for (let i = 0; i < params.count; i++) {
+    context.beginPath()
+    context.arc(step * (i + 0.5), width / 2, params.radius, 0, Math.PI * 2)
+    context.fill()
+  }
+})
+```
+
+Bind `params` to inputs anywhere in your app and the sketch follows. Pass `:reactive="false"` to turn the tracking off.
+
+## `<Sketch>`
+
+| Prop       | Type             | Default |                                                                              |
+| ---------- | ---------------- | ------- | ---------------------------------------------------------------------------- |
+| `sketch`   | `SketchFn`       |         | changing it reloads the sketch on the same canvas                            |
+| `settings` | `SketchSettings` | `{}`    | reactive; changes are applied right away (left-out keys go back to defaults) |
+| `reactive` | `boolean`        | `true`  | redraw when reactive state read during render changes                        |
+
+- **Slot:** the default slot receives the controls (see below), so you can build your own toolbar.
+- **Event:** `@ready` fires with the core `SketchManager` once the sketch has loaded.
+- **Template ref:** exposes `manager`, `error` and the same controls.
+- Changing `settings.context` (for example `"2d"` to `"webgl2"`) creates a fresh `<canvas>`, because a canvas can't
+  switch context.
+
+The typed context comes from `settings.context`; `defineSketch` keeps the two in sync, so prefer it over separate
+`sketch` and `settings` values.
+
+## Controls
+
+The slot, the template ref and `useSketch` all give the same controls:
+
+| Control                             |                                                                                                                                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state`                             | readonly, reactive: `time`, `frame`, `playhead`, `fps`, `duration`, `totalFrames`, `playing`, `exporting`, `recording`, `width`, `height`, `canvasWidth`, `canvasHeight`, `animate` |
+| `play()`, `pause()`, `togglePlay()` |                                                                                                                                                                                     |
+| `seek(time)`                        | jump to a time in seconds and render                                                                                                                                                |
+| `render()`                          | render right away                                                                                                                                                                   |
+| `exportFrame(options?)`             | download a frame; `{ download: false }` just returns the Blob                                                                                                                       |
+| `record(options?)`                  | record the loop to a zip; takes `onProgress` and an abort `signal`                                                                                                                  |
+
+```vue
+<Sketch :sketch="circles.sketch" :settings="circles.settings" v-slot="{ state, togglePlay }">
+  <button @click="togglePlay">{{ state.playing ? "Pause" : "Play" }} {{ state.frame }}</button>
+</Sketch>
+```
+
+## `useSketch`
+
+For your own component, `useSketch` drives any canvas you render. The canvas still needs a parent element to size
+itself against.
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from "vue"
+import { useSketch } from "@canvascraft/vue"
+import circles from "./sketches/circles"
+
+const canvas = useTemplateRef<HTMLCanvasElement>("canvas")
+const { manager, error, state, togglePlay } = useSketch(canvas, circles.sketch, circles.settings)
+</script>
+
+<template>
+  <div style="height: 400px">
+    <canvas ref="canvas" />
+  </div>
+</template>
+```
+
+Arguments: the canvas (ref, getter or element), the sketch (value or ref), the settings (value, ref or getter) and
+`{ reactive?: boolean }`. It returns `manager` and `error` as shallow refs, plus the controls.
+
+## Hotkeys
+
+⌘/Ctrl+S export · ⌘/Ctrl+Shift+S record · Space play/pause · Esc cancel recording. Change or turn them off with the
+`hotkeys` setting, as described in the core README.
+
+## License
+
+MIT

@@ -1,5 +1,3 @@
-import { zipSync } from "fflate"
-
 export type ImageEncoding = "image/png" | "image/jpeg" | "image/webp"
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -32,13 +30,4 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.click()
   // Gives the browser a moment to start the download before freeing the memory.
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-export async function zipBlobs(files: { name: string; blob: Blob }[]): Promise<Blob> {
-  const entries: Record<string, Uint8Array> = {}
-  for (const file of files) {
-    entries[file.name] = new Uint8Array(await file.blob.arrayBuffer())
-  }
-  const zipped = zipSync(entries, { level: 0 })
-  return new Blob([zipped], { type: "application/zip" })
 }

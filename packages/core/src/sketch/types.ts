@@ -51,7 +51,7 @@ export interface SketchProps<T extends ContextType = "2d"> {
   play(): void
   pause(): void
   togglePlay(): void
-  render(): void
+  requestRender(): void
 }
 
 export type RenderFn<T extends ContextType = "2d"> = (props: SketchProps<T>) => void
@@ -93,8 +93,21 @@ export interface SketchSettings<T extends ContextType = "2d"> {
   timestamp?: boolean
   encoding?: ImageEncoding
   encodingQuality?: number
-  hotkeys?: boolean
+  hotkeys?: boolean | HotkeyMap
 }
+
+/** The sketch actions that have a keyboard shortcut. */
+export type HotkeyAction = "exportFrame" | "record" | "cancelRecording" | "togglePlay"
+
+/**
+ * Changes keyboard shortcuts. Each value is a key with optional modifiers joined by `+`, or `false` to turn it off.
+ * Modifiers: `mod` (⌘ on Mac, Ctrl elsewhere), `ctrl`, `meta`, `alt`, `shift`. Keys left out keep their default:
+ * `exportFrame: "mod+s"`, `record: "mod+shift+s"`, `cancelRecording: "escape"`, `togglePlay: "space"`.
+ *
+ * @example
+ * createSketch(canvas, sketch, { hotkeys: { togglePlay: "p", record: false } })
+ */
+export type HotkeyMap = Partial<Record<HotkeyAction, string | false>>
 
 export interface RecordOptions {
   download?: boolean

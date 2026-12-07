@@ -70,11 +70,27 @@ it("records one frame per step and restores state", async () => {
   manager.seek(0.3)
 
   const zip = await manager.record({ download: false })
-  const files = Object.keys(unzipSync(new Uint8Array(await zip.arrayBuffer()))).sort()
+  const entries = unzipSync(new Uint8Array(await zip.arrayBuffer()))
 
-  expect(files).toEqual(["0.png", "1.png", "2.png", "3.png", "4.png"])
+  expect(Object.keys(entries).sort()).toEqual(["0.png", "1.png", "2.png", "3.png", "4.png"])
+  expect(entries["4.png"]?.subarray(0, 4)).toEqual(new Uint8Array([137, 80, 78, 71])) // PNG signature
   expect(frames).toEqual([0, 1, 2, 3, 4])
   expect([manager.props.recording, manager.props.time]).toEqual([false, 0.3])
+  manager.destroy()
+})
+
+it("requestRender batches calls into one render on the next frame", async () => {
+  let renders = 0
+  const manager = await createSketch(mount(), () => () => void renders++, { dimensions: [100, 100] })
+  await new Promise((r) => setTimeout(r, 50)) // lets the first ResizeObserver render happen
+  const before = renders
+
+  manager.props.requestRender()
+  manager.props.requestRender()
+  expect(renders).toBe(before)
+
+  await new Promise(requestAnimationFrame)
+  expect(renders).toBe(before + 1)
   manager.destroy()
 })
 
@@ -94,6 +110,22 @@ it("update resizes, starts animation and rejects a context change", async () => 
       context: "webgl2",
     }),
   ).toThrow(/cannot change/)
+  manager.destroy()
+})
+
+it("update merges by default and replaces on request", async () => {
+  const canvas = mount()
+  const manager = await createSketch(canvas, () => () => {}, { dimensions: [200, 100], pixelRatio: 1, name: "a" })
+
+  manager.update({ dimensions: [300, 150] })
+  expect([canvas.width, canvas.height]).toEqual([300, 150])
+  expect(manager.props.settings).toEqual({ dimensions: [300, 150], pixelRatio: 1, name: "a" })
+
+  manager.update({ name: undefined })
+  expect(manager.props.settings.name).toBeUndefined()
+
+  manager.update({ dimensions: [100, 50] }, { replace: true })
+  expect(manager.props.settings).toEqual({ dimensions: [100, 50] })
   manager.destroy()
 })
 
@@ -120,6 +152,21 @@ it("space toggles playback, and not after destroy", async () => {
   manager.destroy()
   space()
   expect(manager.props.playing).toBe(false)
+})
+
+it("hotkeys can be changed or turned off one by one", async () => {
+  const manager = await createSketch(mount(), () => () => {}, { ...anim, hotkeys: { togglePlay: "p" } })
+  const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent("keydown", init))
+
+  press({ code: "Space" })
+  expect(manager.props.playing).toBe(false)
+  press({ key: "p", code: "KeyP" })
+  expect(manager.props.playing).toBe(true)
+
+  manager.update({ hotkeys: { togglePlay: false } })
+  press({ key: "p", code: "KeyP" })
+  expect(manager.props.playing).toBe(true)
+  manager.destroy()
 })
 
 it("destroy unloads the sketch and stops rendering", async () => {

@@ -1,5 +1,5 @@
 export { createSketch } from "./sketch/create-sketch"
-export type { CreateSketchOptions, SketchManager } from "./sketch/create-sketch"
+export type { CreateSketchOptions, SketchManager, UpdateOptions } from "./sketch/create-sketch"
 
 export { defineSketch } from "./sketch/define"
 export type { SketchDefinition } from "./sketch/define"

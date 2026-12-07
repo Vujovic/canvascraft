@@ -117,7 +117,7 @@ export function useSketch<T extends ContextType = "2d">(
           ? undefined
           : (draw: () => void) => {
               if (runner) runner()
-              else runner = effect(draw, { scheduler: () => current?.props.render() })
+              else runner = effect(draw, { scheduler: () => current?.props.requestRender() })
             }
 
       onCleanup(() => {
@@ -142,7 +142,7 @@ export function useSketch<T extends ContextType = "2d">(
           unsubscribe = created.subscribe((props) => Object.assign(state, pickState(props)))
 
           const latestSettings = toValue(settings)
-          if (latestSettings !== initialSettings) created.update(latestSettings)
+          if (latestSettings !== initialSettings) created.update(latestSettings, { replace: true })
           const latestSketch = unref(sketch)
           if (latestSketch !== initialSketch) return created.reload(latestSketch)
         })
@@ -171,7 +171,7 @@ export function useSketch<T extends ContextType = "2d">(
       const current = manager.value
       if (!current) return
       try {
-        current.update(nextSettings)
+        current.update(nextSettings, { replace: true })
       } catch (err) {
         fail(err)
         return
