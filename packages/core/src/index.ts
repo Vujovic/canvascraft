@@ -12,12 +12,20 @@ export type { PaperSize } from "./units/paper-sizes"
 
 export type { ImageEncoding } from "./sketch/export"
 
-export * from "./utils/math"
-
 export { createRandom } from "./utils/random"
 export type { Random } from "./utils/random"
 
 export { createNoise } from "./utils/noise"
 export type { Noise } from "./utils/noise"
+
+export * from "./utils/math"
+export * from "./utils/easing"
+export * from "./utils/sampling"
+
+export * as vec2 from "./utils/vec2"
+export type { Vec2 } from "./utils/vec2"
+
+export * as geometry from "./utils/geometry"
+export type { Box, Path } from "./utils/geometry"
 
 export type * from "./sketch/types"

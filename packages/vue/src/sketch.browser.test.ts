@@ -72,3 +72,20 @@ it("controls toggle playback", async () => {
   await screen.getByRole("button", { name: "Pause" }).click()
   await expect.element(screen.getByRole("button", { name: "Play" })).toBeVisible()
 })
+
+it("applies a sketch swapped while the first one is still loading", async () => {
+  const loads: string[] = []
+  const slow: SketchFn = async () => {
+    await new Promise((r) => setTimeout(r, 50))
+    loads.push("slow")
+    return () => {}
+  }
+  const fast: SketchFn = () => {
+    loads.push("fast")
+    return () => {}
+  }
+
+  const { sketch } = await mount(slow, fixed)
+  sketch.value = fast
+  await vi.waitFor(() => expect(loads).toEqual(["slow", "fast"]))
+})

@@ -1,5 +1,22 @@
-import { describe, expect, it } from "vitest"
-import { clamp, damp, degToRad, fract, inverseLerp, lerp, mapRange, pingPong, radToDeg, smoothstep } from "./math"
+import { describe, expect, expectTypeOf, it } from "vitest"
+import {
+  clamp,
+  damp,
+  degToRad,
+  fract,
+  inverseLerp,
+  lerp,
+  mapRange,
+  pingPong,
+  radToDeg,
+  smoothstep,
+  mod,
+  wrap,
+  linspace,
+  lerpArray,
+  dampArray,
+  lerpFrames,
+} from "./math"
 
 describe("math", () => {
   it("clamps to 0..1 by default", () => {
@@ -34,5 +51,47 @@ describe("math", () => {
   it("converts degrees and radians", () => {
     expect(degToRad(180)).toBeCloseTo(Math.PI)
     expect(radToDeg(degToRad(37))).toBeCloseTo(37)
+  })
+})
+
+describe("math additions", () => {
+  type Vec2 = readonly [number, number]
+
+  it("mod is always positive", () => {
+    expect([mod(5, 4), mod(-1, 4), mod(-4, 4)]).toEqual([1, 3, 0])
+  })
+
+  it("wraps into [min, max)", () => {
+    expect([wrap(370, 0, 360), wrap(-10, 0, 360), wrap(5, -1, 1), wrap(3, 2, 2)]).toEqual([10, 350, -1, 2])
+  })
+
+  it("linspace with and without the endpoint", () => {
+    expect(linspace(4)).toEqual([0, 0.25, 0.5, 0.75])
+    expect(linspace(5, true)).toEqual([0, 0.25, 0.5, 0.75, 1])
+    expect([linspace(0), linspace(1, true)]).toEqual([[], [0]])
+  })
+
+  it("lerpArray and dampArray work per component and keep tuples", () => {
+    const a: Vec2 = [0, 0]
+    const b: Vec2 = [10, 20]
+    const mid = lerpArray(a, b, 0.5)
+    expect(mid).toEqual([5, 10])
+    expectTypeOf(mid).toEqualTypeOf<[number, number]>()
+    expect(dampArray(a, b, 5, 0)).toEqual([0, 0])
+    expect(() => lerpArray([0], [1, 2], 0.5)).toThrow(/same length/)
+  })
+
+  it("lerpFrames steps through keyframes", () => {
+    expect([0, 0.25, 0.5, 1].map((t) => lerpFrames([0, 10, 0], t))).toEqual([0, 5, 10, 0])
+    expect(
+      lerpFrames(
+        [
+          [0, 0],
+          [10, 20],
+        ],
+        0.5,
+      ),
+    ).toEqual([5, 10])
+    expect([lerpFrames([7], 0.5), lerpFrames([0, 10], 2)]).toEqual([7, 10])
   })
 })
