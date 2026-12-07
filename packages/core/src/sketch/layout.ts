@@ -1,5 +1,5 @@
-import { paperSizes } from "./paper-sizes"
-import { convert, type Unit } from "./units"
+import { paperSizes } from "../units/paper-sizes"
+import { convert, type Unit } from "../units/units"
 
 import type { ContextType, SketchSettings } from "./types"
 

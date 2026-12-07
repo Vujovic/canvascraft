@@ -1,6 +1,6 @@
 import type { ImageEncoding } from "./export"
-import type { PaperSize } from "./paper-sizes"
-import type { Unit } from "./units"
+import type { PaperSize } from "../units/paper-sizes"
+import type { Unit } from "../units/units"
 
 export interface ContextMap {
   "2d": CanvasRenderingContext2D

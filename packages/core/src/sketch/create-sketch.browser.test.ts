@@ -88,7 +88,12 @@ it("update resizes, starts animation and rejects a context change", async () => 
   manager.update({ dimensions: [300, 150], pixelRatio: 1, animate: true })
   expect(manager.props.playing).toBe(true)
 
-  expect(() => manager.update({ context: "webgl2" })).toThrow(/cannot change/)
+  expect(() =>
+    manager.update({
+      // @ts-expect-error a 2D sketch can't switch context
+      context: "webgl2",
+    }),
+  ).toThrow(/cannot change/)
   manager.destroy()
 })
 

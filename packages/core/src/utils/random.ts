@@ -23,19 +23,19 @@ function hashSeed(seed: string | number): number {
 
 export interface Random {
   readonly seed: string | number
-  value(): number
-  range(min: number, max?: number): number
-  rangeFloor(min: number, max?: number): number
-  boolean(): boolean
-  chance(probability?: number): boolean
-  sign(): 1 | -1
-  pick<T>(items: readonly T[]): T
-  shuffle<T>(items: readonly T[]): T[]
-  gaussian(mean?: number, std?: number): number
-  insideCircle(radius?: number): [x: number, y: number]
-  onCircle(radius?: number): [x: number, y: number]
-  noise2D(x: number, y: number, frequency?: number, amplitude?: number): number
-  noise3D(x: number, y: number, z: number, frequency?: number, amplitude?: number): number
+  value: () => number
+  range: (min: number, max?: number) => number
+  rangeFloor: (min: number, max?: number) => number
+  boolean: () => boolean
+  chance: (probability?: number) => boolean
+  sign: () => 1 | -1
+  pick: <T>(items: readonly T[]) => T
+  shuffle: <T>(items: readonly T[]) => T[]
+  gaussian: (mean?: number, std?: number) => number
+  insideCircle: (radius?: number) => [x: number, y: number]
+  onCircle: (radius?: number) => [x: number, y: number]
+  noise2D: (x: number, y: number, frequency?: number, amplitude?: number) => number
+  noise3D: (x: number, y: number, z: number, frequency?: number, amplitude?: number) => number
 }
 
 export function createRandom(seed: string | number = Math.floor(Math.random() * 1_000_000)): Random {
