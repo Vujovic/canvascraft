@@ -1,6 +1,6 @@
 {
   "name": "@canvascraft/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Creative-coding sketches in TypeScript: print sizes and units, animation loops, PNG export and frame-perfect loop recording.",
   "license": "MIT",
   "author": "njegos.dev",
