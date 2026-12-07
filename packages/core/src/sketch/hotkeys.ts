@@ -1,3 +1,4 @@
+import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType, HotkeyAction, HotkeyMap, RecordOptions } from "./types"
 
@@ -77,8 +78,8 @@ export interface HotkeyActions {
  * Creates the `Hotkeys`. Internal: only the active sketch (the last one created or clicked) reacts, and never while
  * typing in a field. `settings.hotkeys` turns them off (`false`) or changes single keys (a `HotkeyMap`).
  */
-export function createHotkeys<T extends ContextType>(
-  state: SketchState<T>,
+export function createHotkeys<T extends ContextType, P extends ParamSchema>(
+  state: SketchState<T, P>,
   { exportFrame, record, togglePlay }: HotkeyActions,
 ): Hotkeys {
   const { canvas, props } = state

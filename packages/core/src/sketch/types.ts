@@ -1,100 +1,238 @@
 import type { ImageEncoding } from "./export"
 import type { PaperSize } from "../units/paper-sizes"
 import type { Unit } from "../units/units"
+import type { NoParams, ParamSchema, ParamValues } from "../params/params"
 
+// Contexts
+
+/** The rendering context for each `context` setting. */
 export interface ContextMap {
   "2d": CanvasRenderingContext2D
   webgl: WebGLRenderingContext
   webgl2: WebGL2RenderingContext
 }
 
+/** The creation attributes each context accepts, passed as `settings.attributes`. */
 export interface AttributesMap {
   "2d": CanvasRenderingContext2DSettings
   webgl: WebGLContextAttributes
   webgl2: WebGLContextAttributes
 }
 
+/**
+ * The kinds of context a sketch can draw with.
+ *
+ * @example
+ * defineSketch({ context: "webgl2" }, ({ context }) => () => {}) // context: WebGL2RenderingContext
+ */
 export type ContextType = keyof ContextMap
 
-export interface SketchProps<T extends ContextType = "2d"> {
-  canvas: HTMLCanvasElement
-  context: ContextMap[T]
-  settings: Readonly<SketchSettings<T>>
+// Props
 
+/**
+ * What every hook receives. Sizes are in the sketch's `units`; the context is already scaled to them.
+ *
+ * @example
+ * const render: RenderFn = ({ context, width, height, playhead }) => {
+ *   context.fillRect(0, 0, width * playhead, height)
+ * }
+ */
+export interface SketchProps<T extends ContextType = "2d", P extends ParamSchema = NoParams> {
+  /** The canvas being drawn on. */
+  canvas: HTMLCanvasElement
+  /** Its context, typed from `settings.context`. */
+  context: ContextMap[T]
+  /** The current settings. Change them with `manager.update()`. */
+  settings: Readonly<SketchSettings<T>>
+  /** The current param values. Change them with `manager.params.set()`. */
+  params: Readonly<ParamValues<P>>
+
+  /** Drawing width in `units`, bleed included. */
   width: number
+  /** Drawing height in `units`, bleed included. */
   height: number
+  /** Width without the bleed. */
   trimWidth: number
+  /** Height without the bleed. */
   trimHeight: number
+  /** The bleed on each side, in `units`. */
   bleed: number
+  /** The units you draw in. */
   units: Unit
 
+  /** The canvas width in real pixels. */
   canvasWidth: number
+  /** The canvas height in real pixels. */
   canvasHeight: number
+  /** The canvas's CSS width, in pixels. */
   styleWidth: number
+  /** The canvas's CSS height, in pixels. */
   styleHeight: number
+  /** Real pixels per CSS pixel right now (the export pixel ratio while exporting). */
   pixelRatio: number
+  /** Real pixels per unit across. The 2D context is already scaled by this. */
   scaleX: number
+  /** Real pixels per unit down. */
   scaleY: number
 
+  /** Seconds since the start of the loop. */
   time: number
+  /** Seconds since the last frame; `0` on the first frame and after seeking. */
   deltaTime: number
+  /** The frame number at `fps`. */
   frame: number
+  /** Goes from 0 to 1 over `duration`; always `0` without a `duration`. */
   playhead: number
+  /** Frames per second (default 60). */
   fps: number
+  /** The loop length in seconds, or `Infinity` without a `duration`. */
   duration: number
+  /** Frames in one loop, or `Infinity` without a `duration`. */
   totalFrames: number
 
+  /** Whether the loop is running. */
   playing: boolean
+  /** True while a frame or a recording is being saved, at export size. */
   exporting: boolean
+  /** True while `record()` runs. */
   recording: boolean
 
+  /** Starts the loop. */
   play(): void
+  /** Stops the loop. */
   pause(): void
+  /** Plays when paused, pauses when playing. */
   togglePlay(): void
+  /**
+   * Renders once on the next frame. Use it when something outside the sketch changes, like a loaded image.
+   *
+   * @example
+   * image.onload = () => props.requestRender()
+   */
   requestRender(): void
 }
 
-export type RenderFn<T extends ContextType = "2d"> = (props: SketchProps<T>) => void
+// Sketches
 
-export interface SketchHooks<T extends ContextType = "2d"> {
-  render?: RenderFn<T>
-  resize?: RenderFn<T>
-  begin?: RenderFn<T>
-  end?: RenderFn<T>
-  unload?: RenderFn<T>
+/**
+ * Draws one frame.
+ *
+ * @example
+ * const render: RenderFn = ({ context, width, height }) => context.fillRect(0, 0, width, height)
+ */
+export type RenderFn<T extends ContextType = "2d", P extends ParamSchema = NoParams> = (
+  props: SketchProps<T, P>,
+) => void
+
+/**
+ * The hooks a sketch can return instead of a single render function.
+ *
+ * @example
+ * defineSketch({}, () => ({
+ *   resize: ({ width }) => console.log(width),
+ *   render: ({ context }) => context.fillRect(0, 0, 1, 1),
+ * }))
+ */
+export interface SketchHooks<T extends ContextType = "2d", P extends ParamSchema = NoParams> {
+  /** Draws a frame. */
+  render?: RenderFn<T, P>
+  /** Runs after every size change, including the first. */
+  resize?: RenderFn<T, P>
+  /** Runs before a recording starts. */
+  begin?: RenderFn<T, P>
+  /** Runs after a recording ends, also when it is cancelled. */
+  end?: RenderFn<T, P>
+  /** Runs before the sketch is reloaded or destroyed. Free resources here. */
+  unload?: RenderFn<T, P>
 }
 
-export type SketchFn<T extends ContextType = "2d"> = (
-  props: SketchProps<T>,
-) => RenderFn<T> | SketchHooks<T> | Promise<RenderFn<T> | SketchHooks<T>>
+/**
+ * A sketch: runs once, may be `async`, and returns a render function or hooks.
+ *
+ * @example
+ * const sketch: SketchFn = async ({ context }) => {
+ *   const image = await loadImage("/photo.jpg")
+ *   return ({ width, height }) => context.drawImage(image, 0, 0, width, height)
+ * }
+ */
+export type SketchFn<T extends ContextType = "2d", P extends ParamSchema = NoParams> = (
+  props: SketchProps<T, P>,
+) => RenderFn<T, P> | SketchHooks<T, P> | Promise<RenderFn<T, P> | SketchHooks<T, P>>
 
+// Settings
+
+/**
+ * How a sketch is sized, animated and exported. Every setting is optional.
+ *
+ * @example
+ * const settings: SketchSettings = { dimensions: "A4", units: "cm", pixelsPerInch: 300, animate: true, duration: 4 }
+ */
 export interface SketchSettings<T extends ContextType = "2d"> {
+  /** A CSS colour filled before each 2D frame, or `"transparent"` to clear it. Default: none. */
   background?: string
+  /** The context to draw with. Default: `"2d"`. Can't change after the sketch is created. */
   context?: T
+  /** Creation attributes for the context, like `{ preserveDrawingBuffer: true }`. */
   attributes?: AttributesMap[T]
 
+  /** `[width, height]` in `units`, or a paper size like `"A4"`. Default: fill the parent. */
   dimensions?: readonly [width: number, height: number] | PaperSize
+  /** The units you draw in. Default: `"px"`, or the paper size's own units. */
   units?: Unit
+  /** Pixels per inch for physical units; sets the export resolution. Default: `72`. */
   pixelsPerInch?: number
+  /** Swaps width and height if needed to match. Default: as given. */
   orientation?: "portrait" | "landscape"
+  /** Extra margin on each side, in `units`, drawn around the trim size. Default: `0`. */
   bleed?: number
+  /** Shrink the preview to fit the parent; never enlarges. Default: `true`. */
   scaleToFit?: boolean
+  /** Space kept free around a fitted preview, in CSS pixels. Default: `40`. */
   padding?: number
+  /** Preview pixel ratio. Default: the screen's. */
   pixelRatio?: number
 
+  /** Run the animation loop. Default: `false`. */
   animate?: boolean
+  /** Start playing when `animate` is on. Default: `true`. */
   playing?: boolean
+  /** Frames per second, for the loop and for recordings. Default: `60`. */
   fps?: number
+  /** Loop length in seconds. Needed for `playhead` and `record()`. Default: none. */
   duration?: number
+  /** Start over at the end; `false` stops instead. Default: `true`. */
   loop?: boolean
 
+  /** Pixel ratio of exported images. Default: `1`. */
   exportPixelRatio?: number
+  /** Export file name. Default: `"sketch"`. */
   name?: string
+  /** Put the date and time in front of export file names. Default: `true`. */
   timestamp?: boolean
+  /** Image format for exports. Default: `"image/png"`. */
   encoding?: ImageEncoding
+  /** Quality from 0 to 1 for JPEG and WebP exports. */
   encodingQuality?: number
+  /**
+   * Save the params with every export, so it can be reproduced: a `.json` file next to a frame, and `params.json`
+   * inside a recording's zip. Only for sketches with params. Default: `true`.
+   */
+  exportParams?: boolean
+  /** `false` turns keyboard shortcuts off; a `HotkeyMap` changes single ones. Default: `true`. */
   hotkeys?: boolean | HotkeyMap
 }
+
+/**
+ * `SketchSettings` for creating a sketch: `context` is required when the context type can't be `"2d"`, so the type and the
+ * setting can't disagree.
+ *
+ * @example
+ * const settings: SketchSettingsFor<"webgl2"> = { context: "webgl2" } // leaving out `context` is an error
+ */
+export type SketchSettingsFor<T extends ContextType = "2d"> = SketchSettings<T> &
+  ("2d" extends T ? unknown : { context: T })
+
+// Hotkeys
 
 /** The sketch actions that have a keyboard shortcut. */
 export type HotkeyAction = "exportFrame" | "record" | "cancelRecording" | "togglePlay"
@@ -109,8 +247,20 @@ export type HotkeyAction = "exportFrame" | "record" | "cancelRecording" | "toggl
  */
 export type HotkeyMap = Partial<Record<HotkeyAction, string | false>>
 
+// Recording
+
+/**
+ * Options for `manager.record()`.
+ *
+ * @example
+ * const controller = new AbortController()
+ * await manager.record({ onProgress: (p) => console.log(`${Math.round(p * 100)}%`), signal: controller.signal })
+ */
 export interface RecordOptions {
+  /** Download the zip when done. Default: `true`. */
   download?: boolean
+  /** Called after each frame with the progress from 0 to 1. */
   onProgress?: (progress: number) => void
+  /** Aborting it cancels the recording; `record()` then rejects with an `AbortError`. */
   signal?: AbortSignal
 }

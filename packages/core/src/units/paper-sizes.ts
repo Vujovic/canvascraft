@@ -5,6 +5,12 @@ interface Paper {
   units: Unit
 }
 
+/**
+ * Paper sizes for `dimensions`, portrait, in their usual units.
+ *
+ * @example
+ * paperSizes.A4 // { size: [210, 297], units: "mm" }
+ */
 export const paperSizes = {
   A3: { size: [297, 420], units: "mm" },
   A4: { size: [210, 297], units: "mm" },
@@ -16,4 +22,5 @@ export const paperSizes = {
   poster: { size: [18, 24], units: "in" },
 } as const satisfies Record<string, Paper>
 
+/** A paper size name, like `"A4"` or `"letter"`. */
 export type PaperSize = keyof typeof paperSizes

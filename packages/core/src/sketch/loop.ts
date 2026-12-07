@@ -1,5 +1,6 @@
 import { computeTiming } from "./timing"
 
+import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType } from "./types"
 
@@ -31,7 +32,10 @@ export interface LoopCallbacks {
 }
 
 /** Creates the `Loop`. Internal: `createSketch` exposes its functions on the manager and on `props`. */
-export function createLoop<T extends ContextType>(state: SketchState<T>, { render, notify }: LoopCallbacks): Loop {
+export function createLoop<T extends ContextType, P extends ParamSchema>(
+  state: SketchState<T, P>,
+  { render, notify }: LoopCallbacks,
+): Loop {
   const { props } = state
 
   let rafId = 0

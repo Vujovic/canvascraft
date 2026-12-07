@@ -1,9 +1,10 @@
 import { defineComponent, h, ref, shallowRef } from "vue"
-import { expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { render } from "vitest-browser-vue"
 
-import type { ContextType, SketchFn, SketchSettings } from "@canvascraft/core"
-import type { SketchControls as Controls } from "./use-sketch"
+import { defineSketch, param } from "@canvascraft/core"
+import type { ContextType, ParamSchema, SketchFn, SketchSettings } from "@canvascraft/core"
+import type { SketchControls as Controls, SketchInput } from "./use-sketch"
 
 import Sketch from "./Sketch.vue"
 import SketchControls from "./SketchControls.vue"
@@ -88,4 +89,69 @@ it("applies a sketch swapped while the first one is still loading", async () => 
   const { sketch } = await mount(slow, fixed)
   sketch.value = fast
   await vi.waitFor(() => expect(loads).toEqual(["slow", "fast"]))
+})
+
+describe("params", () => {
+  const define = (onSetup = () => {}, seen: number[] = []) =>
+    defineSketch({
+      settings: fixed,
+      params: { size: param.number(1, { min: 0, max: 10 }), count: param.int(3, { reload: true }) },
+      sketch: () => {
+        onSetup()
+        return ({ params }) => void seen.push(params.size)
+      },
+    })
+
+  const mountDefinition = async (definition: ReturnType<typeof define>) => {
+    const definitionRef = shallowRef(definition)
+    let api: Controls<typeof definition.params> | undefined
+    const App = defineComponent(
+      () => () =>
+        h("div", { style: "width: 400px; height: 300px" }, [
+          h(
+            Sketch,
+            {
+              // h() can't infer Sketch.vue's generics (a Vue limitation), so the definition is widened here
+              sketch: definitionRef.value as unknown as SketchInput<ContextType, ParamSchema>,
+            },
+            { default: (controls: Controls<typeof definition.params>) => void (api = controls) },
+          ),
+        ]),
+    )
+    await render(App)
+    await vi.waitFor(() => expect(api).toBeDefined())
+    return { definition: definitionRef, api: () => api! }
+  }
+
+  it("exposes reactive params that start from the defaults", async () => {
+    const { api } = await mountDefinition(define())
+    expect(api().params).toEqual({ size: 1, count: 3 })
+  })
+
+  it("setParams renders with the new value, and reload params run setup again", async () => {
+    let setups = 0
+    const seen: number[] = []
+    const { api } = await mountDefinition(define(() => setups++, seen))
+    await vi.waitFor(() => expect(setups).toBe(1))
+
+    api().setParams({ size: 20 })
+    await vi.waitFor(() => expect(seen.at(-1)).toBe(10))
+    expect(api().params.size).toBe(10)
+
+    api().setParams({ count: 4 })
+    await vi.waitFor(() => expect(setups).toBe(2))
+  })
+
+  it("keeps matching values when the params schema changes", async () => {
+    const { api, definition } = await mountDefinition(define())
+    await vi.waitFor(() => expect(api().params.size).toBe(1))
+    api().setParams({ size: 5 })
+
+    definition.value = defineSketch({
+      settings: fixed,
+      params: { size: param.number(1, { min: 0, max: 10 }), color: param.color("red") },
+      sketch: () => () => {},
+    }) as unknown as ReturnType<typeof define>
+    await vi.waitFor(() => expect(api().params).toEqual({ size: 5, color: "red" }))
+  })
 })

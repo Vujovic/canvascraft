@@ -1,32 +1,36 @@
-<script setup lang="ts" generic="T extends ContextType = '2d'">
-import type { ContextType, SketchFn, SketchManager, SketchSettings } from "@canvascraft/core"
+<script setup lang="ts" generic="T extends ContextType = '2d', P extends ParamSchema = NoParams">
+import type { ContextType, NoParams, ParamSchema, SketchManager, SketchSettingsFor } from "@canvascraft/core"
 import { computed, useTemplateRef, watch } from "vue"
-import { useSketch, type SketchControls } from "./use-sketch"
+import { useSketch, type SketchControls, type SketchInput } from "./use-sketch"
 
 const props = withDefaults(
   defineProps<{
-    sketch: SketchFn<T>
-    settings?: SketchSettings<T>
+    sketch: SketchInput<T, P>
+    settings?: SketchSettingsFor<T>
     reactive?: boolean
   }>(),
   {
-    settings: () => ({}),
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it for the generic T
+    settings: () => ({}) as SketchSettingsFor<T>,
     reactive: true,
   },
 )
 
 const emit = defineEmits<{
-  ready: [manager: SketchManager<T>]
+  ready: [manager: SketchManager<T, P>]
 }>()
 
 defineSlots<{
-  default?: (controls: SketchControls) => unknown
+  default?: (controls: SketchControls<P>) => unknown
 }>()
 
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas")
-const contextKey = computed(() => props.settings.context ?? "2d")
+const contextKey = computed(
+  () =>
+    props.settings.context ?? (typeof props.sketch === "function" ? undefined : props.sketch.settings.context) ?? "2d",
+)
 
-const { manager, error, ...controls } = useSketch(
+const { manager, error, ...controls } = useSketch<T, P>(
   canvas,
   computed(() => props.sketch),
   () => props.settings,

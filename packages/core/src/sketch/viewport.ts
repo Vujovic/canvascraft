@@ -1,5 +1,6 @@
 import { computeLayout } from "./layout"
 
+import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType } from "./types"
 
@@ -17,7 +18,10 @@ export interface Viewport {
  * Creates the `Viewport`. Internal: `onChange` runs after every automatic resize, so `createSketch` can redraw.
  * Automatic resizes are skipped while exporting, because exports use their own size.
  */
-export function createViewport<T extends ContextType>(state: SketchState<T>, onChange: () => void): Viewport {
+export function createViewport<T extends ContextType, P extends ParamSchema>(
+  state: SketchState<T, P>,
+  onChange: () => void,
+): Viewport {
   const { canvas, parent, props } = state
 
   // Layout

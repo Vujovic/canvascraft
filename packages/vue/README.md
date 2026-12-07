@@ -60,7 +60,6 @@ animate:
 ```ts
 // params.ts
 import { reactive } from "vue"
-
 export const params = reactive({ count: 12, radius: 0.4 })
 ```
 
@@ -83,11 +82,11 @@ Bind `params` to inputs anywhere in your app and the sketch follows. Pass `:reac
 
 ## `<Sketch>`
 
-| Prop       | Type             | Default |                                                                              |
-| ---------- | ---------------- | ------- | ---------------------------------------------------------------------------- |
-| `sketch`   | `SketchFn`       |         | changing it reloads the sketch on the same canvas                            |
-| `settings` | `SketchSettings` | `{}`    | reactive; changes are applied right away (left-out keys go back to defaults) |
-| `reactive` | `boolean`        | `true`  | redraw when reactive state read during render changes                        |
+| Prop       | Type                                      | Default |                                                                   |
+| ---------- | ----------------------------------------- | ------- | ----------------------------------------------------------------- |
+| `sketch`   | `SketchFn` or a `defineSketch` definition |         | changing it reloads the sketch on the same canvas                 |
+| `settings` | `SketchSettings`                          | `{}`    | reactive; merged over a definition's settings, applied right away |
+| `reactive` | `boolean`                                 | `true`  | redraw when reactive state read during render changes             |
 
 - **Slot:** the default slot receives the controls (see below), so you can build your own toolbar.
 - **Event:** `@ready` fires with the core `SketchManager` once the sketch has loaded.
@@ -104,6 +103,7 @@ The slot, the template ref and `useSketch` all give the same controls:
 
 | Control                             |                                                                                                                                                                                     |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `params`, `setParams(changes)`      | readonly, reactive param values, and a way to change them (see below)                                                                                                               |
 | `state`                             | readonly, reactive: `time`, `frame`, `playhead`, `fps`, `duration`, `totalFrames`, `playing`, `exporting`, `recording`, `width`, `height`, `canvasWidth`, `canvasHeight`, `animate` |
 | `play()`, `pause()`, `togglePlay()` |                                                                                                                                                                                     |
 | `seek(time)`                        | jump to a time in seconds and render                                                                                                                                                |
@@ -116,6 +116,19 @@ The slot, the template ref and `useSketch` all give the same controls:
   <button @click="togglePlay">{{ state.playing ? "Pause" : "Play" }} {{ state.frame }}</button>
 </Sketch>
 ```
+
+## Params
+
+Pass a whole definition with params, and the controls get them, typed and reactive:
+
+```vue
+<Sketch :sketch="grid" v-slot="{ params, setParams }">
+  <input type="range" min="2" max="40" :value="params.count" @input="setParams({ count: +($event.target as HTMLInputElement).value })" />
+</Sketch>
+```
+
+`setParams` goes through the same checks as `manager.params.set`. Values set before the sketch has loaded are applied
+once it has, and they carry over when the sketch is recreated. A params panel built from the schema is coming next.
 
 ## `useSketch`
 
@@ -133,9 +146,7 @@ const { manager, error, state, togglePlay } = useSketch(canvas, circles.sketch, 
 </script>
 
 <template>
-  <div style="height: 400px">
-    <canvas ref="canvas" />
-  </div>
+  <div style="height: 400px"><canvas ref="canvas" /></div>
 </template>
 ```
 

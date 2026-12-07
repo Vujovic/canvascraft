@@ -2,6 +2,7 @@ import { Zip, ZipPassThrough } from "fflate"
 
 import { canvasToBlob, downloadBlob, extensionFor, timestamp } from "./export"
 
+import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType, RecordOptions } from "./types"
 
@@ -23,8 +24,8 @@ export interface ExporterCallbacks {
 }
 
 /** Creates the `Exporter`. Internal: both functions restore the sketch's size, time and playback when done. */
-export function createExporter<T extends ContextType>(
-  state: SketchState<T>,
+export function createExporter<T extends ContextType, P extends ParamSchema>(
+  state: SketchState<T, P>,
   { resize, render, setTime, play, pause }: ExporterCallbacks,
 ): Exporter {
   const { canvas, props } = state
@@ -32,6 +33,13 @@ export function createExporter<T extends ContextType>(
   const filename = () => {
     const name = state.settings.name ?? "sketch"
     return state.settings.timestamp === false ? name : `${timestamp()} - ${name}`
+  }
+
+  // The params and the time of the export, or nothing for sketches without params or with `exportParams: false`.
+  const paramsFile = () => {
+    if (state.settings.exportParams === false || Object.keys(props.params).length === 0) return undefined
+    const json = JSON.stringify({ time: props.time, params: props.params }, null, 2)
+    return new Blob([json], { type: "application/json" })
   }
 
   // Single frame
@@ -52,7 +60,12 @@ export function createExporter<T extends ContextType>(
     render()
 
     const blob = await pending
-    if (download) downloadBlob(blob, `${filename()}.${extensionFor(encoding)}`)
+    if (download) {
+      const name = filename()
+      downloadBlob(blob, `${name}.${extensionFor(encoding)}`)
+      const sidecar = paramsFile()
+      if (sidecar) downloadBlob(sidecar, `${name}.json`)
+    }
     return blob
   }
 
@@ -67,6 +80,8 @@ export function createExporter<T extends ContextType>(
     const total = props.totalFrames
     const digits = String(total - 1).length
     const encoder = createZipEncoder()
+    const sidecar = paramsFile()
+    if (sidecar) await encoder.add("params.json", sidecar)
 
     const wasPlaying = props.playing
     const savedTime = props.time
@@ -110,6 +125,7 @@ export function createExporter<T extends ContextType>(
 }
 
 // Encoders
+// An encoder turns recorded frames into one file. Only zip exists today; a video encoder can implement the same shape.
 
 interface Encoder {
   add: (name: string, frame: Blob) => Promise<void>

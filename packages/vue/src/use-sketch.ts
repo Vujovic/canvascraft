@@ -1,15 +1,20 @@
 import {
   createSketch,
   type ContextType,
+  type NoParams,
+  type ParamSchema,
+  type ParamValues,
   type RecordOptions,
+  type SketchDefinition,
   type SketchFn,
   type SketchManager,
   type SketchProps,
-  type SketchSettings,
+  type SketchSettingsFor,
 } from "@canvascraft/core"
 import {
   effect,
   readonly,
+  ref,
   shallowReactive,
   shallowRef,
   stop,
@@ -21,6 +26,7 @@ import {
   type ReactiveEffectRunner,
 } from "vue"
 
+/** The reactive part of a sketch's props, for templates. Updates every frame while playing. */
 export interface SketchState {
   time: number
   frame: number
@@ -38,14 +44,36 @@ export interface SketchState {
   animate: boolean
 }
 
-export interface SketchControls {
+/**
+ * What `<Sketch>`'s slot, its template ref and `useSketch` give you. Exported as `SketchControlsApi`.
+ *
+ * @example
+ * const { state, params, setParams } = useSketch(canvas, grid)
+ * setParams({ count: params.count + 1 })
+ */
+export interface SketchControls<P extends ParamSchema = NoParams> {
+  /** Readonly, reactive sketch state. */
   state: Readonly<SketchState>
+  /** Readonly, reactive param values. Change them with `setParams`. */
+  params: Readonly<ParamValues<P>>
+  /**
+   * Changes params. Before the sketch has loaded, the values are kept and applied once it has.
+   * Throws on a value that doesn't fit, like the core store.
+   */
+  setParams(changes: Partial<ParamValues<P>>): void
+  /** Starts the loop. */
   play(): void
+  /** Stops the loop. */
   pause(): void
+  /** Plays when paused, pauses when playing. */
   togglePlay(): void
+  /** Renders right away. */
   render(): void
+  /** Saves one frame; rejects if the sketch hasn't loaded yet. */
   exportFrame(options?: { download?: boolean }): Promise<Blob>
+  /** Records the loop to a zip; rejects if the sketch hasn't loaded yet. */
   record(options?: RecordOptions): Promise<Blob>
+  /** Jumps to a time in seconds and renders. */
   seek(time: number): void
 }
 
@@ -68,17 +96,45 @@ const pickState = <T extends ContextType>(p: SketchProps<T>): SketchState => ({
 
 const notReady = () => Promise.reject(new Error("[canvascraft] Sketch is not ready yet"))
 
+/** Options for `useSketch`. */
 export interface UseSketchOptions {
+  /** Redraw when reactive state read during render changes. Default: `true`. */
   reactive?: boolean
 }
 
-export function useSketch<T extends ContextType = "2d">(
+/** A sketch function, or a whole definition from `defineSketch`. */
+export type SketchInput<T extends ContextType = "2d", P extends ParamSchema = NoParams> =
+  SketchFn<T, P> | SketchDefinition<T, P>
+
+/**
+ * Runs a sketch on a canvas you render yourself. The sketch is created when the canvas mounts, reloaded when `sketch`
+ * changes, updated when `settings` change, and destroyed on unmount. `sketch` can be a definition; then `settings`
+ * are merged over the definition's own. Param values carry over when the sketch is recreated.
+ *
+ * @example
+ * const canvas = useTemplateRef<HTMLCanvasElement>("canvas")
+ * const { manager, error, state, params, setParams } = useSketch(canvas, grid)
+ */
+export function useSketch<T extends ContextType = "2d", P extends ParamSchema = NoParams>(
   canvas: MaybeRefOrGetter<HTMLCanvasElement | null | undefined>,
-  sketch: MaybeRef<SketchFn<T>>,
-  settings: MaybeRefOrGetter<SketchSettings<T>> = {},
+  sketch: MaybeRef<SketchInput<T, P>>,
+  settings: MaybeRefOrGetter<SketchSettingsFor<T>> = {} as SketchSettingsFor<T>,
   options: UseSketchOptions = {},
 ) {
-  const manager = shallowRef<SketchManager<T>>()
+  // Resolves the input into a sketch function, its settings and its params schema.
+  const resolve = (input: SketchInput<T, P> = unref(sketch)): SketchDefinition<T, P> =>
+    typeof input === "function"
+      ? { sketch: input, settings: toValue(settings), params: {} as P }
+      : { sketch: input.sketch, settings: { ...input.settings, ...toValue(settings) }, params: input.params }
+  const shapeOf = (schema: ParamSchema) => JSON.stringify(schema)
+
+  const manager = shallowRef<SketchManager<T, P>>()
+  // Starts from the schema's defaults, so templates can read params before the sketch has loaded.
+  const params = shallowReactive(
+    Object.fromEntries(Object.entries(resolve().params).map(([key, p]) => [key, p.value])),
+  ) as ParamValues<P>
+  // Bumped to recreate the sketch when the params schema changes, since a store can't change its schema.
+  const generation = ref(0)
   const error = shallowRef<unknown>()
   const state = shallowReactive<SketchState>({
     time: 0,
@@ -103,13 +159,14 @@ export function useSketch<T extends ContextType = "2d">(
   }
 
   watch(
-    () => toValue(canvas),
-    (element, _previous, onCleanup) => {
+    [() => toValue(canvas), generation],
+    ([element], _previous, onCleanup) => {
       if (!element) return
 
       let cancelled = false
-      let current: SketchManager<T> | undefined
+      let current: SketchManager<T, P> | undefined
       let unsubscribe: (() => void) | undefined
+      let unsubscribeParams: (() => void) | undefined
       let runner: ReactiveEffectRunner | undefined
 
       const wrapRender =
@@ -124,14 +181,14 @@ export function useSketch<T extends ContextType = "2d">(
         cancelled = true
         if (runner) stop(runner)
         unsubscribe?.()
+        unsubscribeParams?.()
         current?.destroy()
         if (manager.value === current) manager.value = undefined
       })
 
       error.value = undefined
-      const initialSketch = unref(sketch)
-      const initialSettings = toValue(settings)
-      createSketch(element, unref(sketch), toValue(settings), { wrapRender })
+      const initial = resolve()
+      createSketch(element, initial, { wrapRender })
         .then((created) => {
           if (cancelled) {
             created.destroy()
@@ -141,22 +198,36 @@ export function useSketch<T extends ContextType = "2d">(
           manager.value = created
           unsubscribe = created.subscribe((props) => Object.assign(state, pickState(props)))
 
-          const latestSettings = toValue(settings)
-          if (latestSettings !== initialSettings) created.update(latestSettings, { replace: true })
-          const latestSketch = unref(sketch)
-          if (latestSketch !== initialSketch) return created.reload(latestSketch)
+          // Values set before loading, or kept from the previous sketch, win over the defaults where they still fit.
+          const kept = Object.entries(params).filter(([key]) => key in created.params.schema)
+          for (const key of Object.keys(params)) delete (params as Record<string, unknown>)[key]
+          try {
+            created.params.set(Object.fromEntries(kept) as Partial<ParamValues<P>>)
+          } catch (err) {
+            console.warn(err)
+          }
+          Object.assign(params, created.params.values)
+          unsubscribeParams = created.params.subscribe((values) => Object.assign(params, values))
+
+          const latest = resolve()
+          if (shapeOf(latest.params) !== shapeOf(initial.params)) generation.value++
+          if (latest.settings !== initial.settings) created.update(latest.settings, { replace: true })
+          if (latest.sketch !== initial.sketch) return created.reload(latest.sketch)
         })
         .catch(fail)
     },
     { immediate: true, flush: "post" },
   )
 
-  const contextOf = (s: SketchSettings<T>): ContextType => s.context ?? "2d"
-  let lastContext = contextOf(toValue(settings))
+  const contextOf = (s: SketchSettingsFor<T>): ContextType => s.context ?? "2d"
+  let lastContext = contextOf(resolve().settings)
 
   watch(
     [() => unref(sketch), () => toValue(settings)],
-    ([nextSketch, nextSettings], [previousSketch]) => {
+    ([nextInput], [previousInput]) => {
+      const next = resolve(nextInput)
+      const previous = resolve(previousInput)
+      const nextSettings = next.settings
       const context = contextOf(nextSettings)
       if (context !== lastContext) {
         lastContext = context
@@ -170,19 +241,28 @@ export function useSketch<T extends ContextType = "2d">(
 
       const current = manager.value
       if (!current) return
+      if (shapeOf(next.params) !== shapeOf(previous.params)) {
+        generation.value++
+        return
+      }
       try {
         current.update(nextSettings, { replace: true })
       } catch (err) {
         fail(err)
         return
       }
-      if (nextSketch !== previousSketch) current.reload(nextSketch).catch(fail)
+      if (next.sketch !== previous.sketch) current.reload(next.sketch).catch(fail)
     },
     { deep: true },
   )
 
-  const controls: SketchControls = {
+  const controls: SketchControls<P> = {
     state: readonly(state),
+    params: readonly(params) as Readonly<ParamValues<P>>,
+    setParams: (changes) => {
+      if (manager.value) manager.value.params.set(changes)
+      else Object.assign(params, changes)
+    },
     play: () => manager.value?.play(),
     pause: () => manager.value?.pause(),
     togglePlay: () => manager.value?.togglePlay(),

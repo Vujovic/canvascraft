@@ -1,3 +1,4 @@
+import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType } from "./types"
 
@@ -19,8 +20,8 @@ export interface RendererOptions {
  * Creates the `Renderer`. Internal: it prepares the context before the `render` hook runs.
  * For 2D it fills the background and scales to sketch units; for WebGL it sets the viewport.
  */
-export function createRenderer<T extends ContextType>(
-  state: SketchState<T>,
+export function createRenderer<T extends ContextType, P extends ParamSchema>(
+  state: SketchState<T, P>,
   { wrapRender, notify }: RendererOptions,
 ): Renderer {
   const { canvas, context, props } = state

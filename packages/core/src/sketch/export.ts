@@ -1,3 +1,4 @@
+/** Image formats for exports. WebP and JPEG take `encodingQuality`. */
 export type ImageEncoding = "image/png" | "image/jpeg" | "image/webp"
 
 const pad = (n: number) => String(n).padStart(2, "0")

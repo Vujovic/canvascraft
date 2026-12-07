@@ -2,10 +2,11 @@
 import { Sketch, SketchControls } from "@canvascraft/vue"
 import { ref } from "vue"
 import { sketches } from "./sketches"
-import { params } from "./sketches/grid-params"
 
 const names = ["dots", "shader", "grid"] as const
 const current = ref<(typeof names)[number]>("grid")
+
+const valueOf = (event: Event) => Number((event.target as HTMLInputElement).value)
 </script>
 
 <template>
@@ -19,12 +20,6 @@ const current = ref<(typeof names)[number]>("grid")
     >
       {{ name }}
     </button>
-
-    <div v-if="current === 'grid'" class="params">
-      <label>seed <input v-model.number="params.seed" type="number" /></label>
-      <label>count <input v-model.number="params.count" type="range" min="2" max="40" /></label>
-      <label>jitter <input v-model.number="params.jitter" type="range" min="0" max="1" step="0.01" /></label>
-    </div>
   </nav>
 
   <main class="stage">
@@ -34,8 +29,38 @@ const current = ref<(typeof names)[number]>("grid")
     <Sketch v-else-if="current === 'shader'" :sketch="sketches.shader.sketch" :settings="sketches.shader.settings">
       <template #default="controls"><SketchControls :controls /></template>
     </Sketch>
-    <Sketch v-else :sketch="sketches.grid.sketch" :settings="sketches.grid.settings">
-      <template #default="controls"><SketchControls :controls /></template>
+    <Sketch v-else :sketch="sketches.grid">
+      <template #default="controls">
+        <!-- temp -->
+        <div class="params">
+          <label>
+            seed
+            <input type="number" :value="controls.params.seed" @input="controls.setParams({ seed: valueOf($event) })" />
+          </label>
+          <label>
+            count
+            <input
+              type="range"
+              min="2"
+              max="40"
+              :value="controls.params.count"
+              @input="controls.setParams({ count: valueOf($event) })"
+            />
+          </label>
+          <label>
+            jitter
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              :value="controls.params.jitter"
+              @input="controls.setParams({ jitter: valueOf($event) })"
+            />
+          </label>
+        </div>
+        <SketchControls :controls />
+      </template>
     </Sketch>
   </main>
 </template>
@@ -80,10 +105,15 @@ body,
 }
 
 .params {
+  position: absolute;
+  top: 12px;
+  left: 12px;
   display: flex;
   gap: 14px;
-  margin-left: 12px;
-  color: #ddd;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgb(20 20 20 / 0.85);
+  color: #eee;
   font: 12px system-ui;
 }
 

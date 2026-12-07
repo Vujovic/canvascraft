@@ -1,7 +1,9 @@
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { unzipSync } from "fflate"
 
+import { param } from "../params/params"
 import { createSketch } from "./create-sketch"
+import { defineSketch } from "./define"
 
 const mount = (width = 400, height = 300) => {
   const parent = document.createElement("div")
@@ -184,4 +186,82 @@ it("destroy unloads the sketch and stops rendering", async () => {
   expect(unloads).toBe(1)
   expect(renders).toBe(before)
   expect(manager.props.playing).toBe(false)
+})
+
+it("a param change renders on the next frame, a reload param runs setup again", async () => {
+  let setups = 0
+  const seen: number[] = []
+  const definition = defineSketch({
+    settings: { dimensions: [100, 100] },
+    params: { size: param.number(1), seed: param.seed(1) },
+    sketch: () => {
+      setups++
+      return ({ params }) => void seen.push(params.size)
+    },
+  })
+  const manager = await createSketch(mount(), definition)
+  expect(manager.props.params).toBe(manager.params.values)
+
+  manager.params.set({ size: 2 })
+  await new Promise(requestAnimationFrame)
+  expect(seen.at(-1)).toBe(2)
+  expect(setups).toBe(1)
+
+  manager.params.set({ seed: 2 })
+  await vi.waitFor(() => expect(setups).toBe(2))
+  manager.destroy()
+})
+
+it("drops an older async setup that finishes after a newer one", async () => {
+  const unloads: string[] = []
+  let renders = ""
+  const slow = () => new Promise((r) => setTimeout(r, 30))
+  const manager = await createSketch(mount(), () => () => {}, { dimensions: [100, 100] })
+
+  const first = manager.reload(async () => {
+    await slow()
+    return { render: () => void (renders += "a"), unload: () => void unloads.push("a") }
+  })
+  const second = manager.reload(() => ({ render: () => void (renders += "b"), unload: () => void unloads.push("b") }))
+  await Promise.all([first, second])
+
+  expect(unloads).toEqual(["a"])
+  manager.render()
+  expect(renders.endsWith("b")).toBe(true)
+  expect(renders).not.toContain("a")
+  manager.destroy()
+})
+
+describe("exporting params", () => {
+  const withParams = (exportParams?: boolean) =>
+    defineSketch({
+      settings: { ...anim, duration: 0.2, exportParams },
+      params: { size: param.number(2) },
+      sketch: () => () => {},
+    })
+
+  it("adds params.json to a recording", async () => {
+    const manager = await createSketch(mount(), withParams())
+    manager.params.set({ size: 3 })
+    const entries = unzipSync(new Uint8Array(await (await manager.record({ download: false })).arrayBuffer()))
+
+    expect(JSON.parse(new TextDecoder().decode(entries["params.json"]))).toEqual({ time: 0, params: { size: 3 } })
+    manager.destroy()
+  })
+
+  it("downloads a .json next to an exported frame, unless exportParams is false", async () => {
+    const names: string[] = []
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download)
+    })
+
+    const manager = await createSketch(mount(), withParams())
+    await manager.exportFrame()
+    manager.update({ exportParams: false })
+    await manager.exportFrame()
+
+    expect(names.map((name) => name.replace(/^.* - /, ""))).toEqual(["sketch.png", "sketch.json", "sketch.png"])
+    click.mockRestore()
+    manager.destroy()
+  })
 })

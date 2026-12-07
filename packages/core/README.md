@@ -58,6 +58,46 @@ Every hook receives the same `props`:
 | `play()`, `pause()`, `togglePlay()`         |                                                                   |
 | `requestRender()`                           | render once on the next frame (for sketches that don't animate)   |
 
+## Params
+
+Params are a sketch's tweakable values, typed from their schema. Changing one renders again; params marked
+`reload: true` run setup again (seeds do by default).
+
+```ts
+import { createRandom, createSketch, defineSketch, param } from "@canvascraft/core"
+
+const grid = defineSketch({
+  settings: { dimensions: "A4", units: "cm" },
+  params: {
+    seed: param.seed(1),
+    count: param.int(12, { min: 2, max: 40, reload: true }),
+    size: param.number(0.4, { min: 0, max: 1, step: 0.01 }),
+    shape: param.select("circle", ["circle", "square"]),
+  },
+  sketch: ({ params }) => {
+    const random = createRandom(params.seed) // setup reads seed and count
+    return ({ context, params }) => {} // params.shape: "circle" | "square"
+  },
+})
+
+const manager = await createSketch(canvas, grid)
+manager.params.set({ size: 0.6 }) // checked against the schema: clamped, rounded or rejected
+```
+
+| Builder                                   | Value                   |
+| ----------------------------------------- | ----------------------- |
+| `param.number(value, { min, max, step })` | `number`                |
+| `param.int(value, { min, max, step })`    | whole `number`          |
+| `param.boolean(value)`                    | `boolean`               |
+| `param.color(value)`                      | any CSS colour `string` |
+| `param.select(value, options)`            | one of `options`        |
+| `param.seed(value?)`                      | whole `number`, reloads |
+| `param.vec2([x, y], { min, max, step })`  | `[x, y]`                |
+| `param.text(value, { multiline })`        | `string`                |
+
+Every builder also takes `label` and `reload`. `manager.params` has `values`, `get`, `set`, `reset`, `subscribe`,
+`toJSON` and `fromJSON`. Exports save the params too (see `exportParams`), so any image can be made again.
+
 ## Settings
 
 | Setting                       | Default            |                                                                   |
@@ -77,6 +117,7 @@ Every hook receives the same `props`:
 | `name`, `timestamp`           | `"sketch"`, `true` | export file name, with a date and time in front                   |
 | `encoding`, `encodingQuality` | `"image/png"`      | or `"image/jpeg"`, `"image/webp"` with a quality from 0 to 1      |
 | `hotkeys`                     | `true`             | `false` turns them off; a map changes single keys (see below)     |
+| `exportParams`                | `true`             | save params as a `.json` next to frames and inside recordings     |
 
 Paper sizes: `A3`, `A4`, `A5`, `A6`, `letter`, `tabloid`, `postcard`, `poster`.
 
@@ -118,8 +159,7 @@ createSketch(canvas, sketch, { hotkeys: { togglePlay: "p", record: false } })
 ## Recording
 
 `record()` renders every frame from 0 to `duration` at exactly `fps`, independent of how fast your machine is, and
-saves them as numbered images (`000.png`, `001.png`, …, padded to the frame count) in a zip. Frames are streamed into
-the zip as they are
+saves them as numbered images (`000.png`, `001.png`, …, padded to the frame count) in a zip. Frames are streamed into the zip as they are
 rendered. To turn them into a video:
 
 ```sh

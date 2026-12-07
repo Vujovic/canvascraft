@@ -2,7 +2,26 @@ export { createSketch } from "./sketch/create-sketch"
 export type { CreateSketchOptions, SketchManager, UpdateOptions } from "./sketch/create-sketch"
 
 export { defineSketch } from "./sketch/define"
-export type { SketchDefinition } from "./sketch/define"
+export type { SketchDefinition, SketchDefinitionInput } from "./sketch/define"
+
+export { param } from "./params/params"
+export type {
+  BooleanParam,
+  ColorParam,
+  IntParam,
+  NoParams,
+  NumberParam,
+  Param,
+  ParamOptions,
+  ParamSchema,
+  ParamValues,
+  RangeOptions,
+  SeedParam,
+  SelectParam,
+  TextParam,
+  Vec2Param,
+} from "./params/params"
+export type { ParamListener, ParamStore } from "./params/store"
 
 export { convert } from "./units/units"
 export type { Unit } from "./units/units"

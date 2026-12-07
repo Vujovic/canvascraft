@@ -50,6 +50,7 @@ it("exports the public API", () => {
       "mapRange",
       "mod",
       "paperSizes",
+      "param",
       "pingPong",
       "poissonDisk",
       "radToDeg",

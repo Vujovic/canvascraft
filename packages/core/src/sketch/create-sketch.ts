@@ -1,3 +1,4 @@
+import { createParamStore, type ParamStore } from "../params/store"
 import { createEmitter } from "./events"
 import { createExporter } from "./exporter"
 import { createHotkeys } from "./hotkeys"
@@ -5,21 +6,79 @@ import { createLoop } from "./loop"
 import { createRenderer } from "./renderer"
 import { createViewport } from "./viewport"
 
+import type { NoParams, ParamSchema } from "../params/params"
+import type { SketchDefinition } from "./define"
 import type { SketchState } from "./state"
-import type { ContextMap, ContextType, RecordOptions, SketchFn, SketchProps, SketchSettings } from "./types"
+import type {
+  ContextMap,
+  ContextType,
+  RecordOptions,
+  SketchFn,
+  SketchProps,
+  SketchSettings,
+  SketchSettingsFor,
+} from "./types"
 
-export interface SketchManager<T extends ContextType = "2d"> {
-  readonly props: SketchProps<T>
+/**
+ * Controls a running sketch. `createSketch` resolves to one.
+ *
+ * @example
+ * const manager = await createSketch(canvas, sketch, { animate: true, duration: 4 })
+ * manager.pause()
+ * manager.seek(2)
+ */
+export interface SketchManager<T extends ContextType = "2d", P extends ParamSchema = NoParams> {
+  /** The live props, the same object every hook receives. */
+  readonly props: SketchProps<T, P>
+  /**
+   * The sketch's params. Setting one renders again, or runs setup again for params marked `reload`.
+   *
+   * @example
+   * manager.params.set({ count: 20 })
+   */
+  readonly params: ParamStore<P>
+  /** Starts the loop, from the start if it had ended. Does nothing while recording. */
   play(): void
+  /** Stops the loop. */
   pause(): void
+  /** Plays when paused, pauses when playing. */
   togglePlay(): void
+  /** Renders right away. To render on the next frame instead, use `props.requestRender()`. */
   render(): void
+  /**
+   * Changes settings. Merges into the current ones unless `replace` is set. Throws if `context` would change or
+   * while recording.
+   *
+   * @example
+   * manager.update({ background: "black" })
+   */
   update(settings: SketchSettings<T>, options?: UpdateOptions): void
+  /**
+   * Renders one frame at export size and returns it. Downloads it unless `download` is `false`.
+   *
+   * @example
+   * const blob = await manager.exportFrame({ download: false })
+   */
   exportFrame(options?: { download?: boolean }): Promise<Blob>
+  /**
+   * Renders every frame of `duration` at `fps` into a zip of numbered images. Needs a `duration`.
+   *
+   * @example
+   * await manager.record({ onProgress: (p) => console.log(p) })
+   */
   record(options?: RecordOptions): Promise<Blob>
-  reload(sketch: SketchFn<T>): Promise<void>
+  /** Unloads the current sketch and runs a new one on the same canvas, for hot reload. */
+  reload(sketch: SketchFn<T, P>): Promise<void>
+  /** Stops everything, unloads the sketch and removes all listeners. */
   destroy(): void
-  subscribe(listener: (props: SketchProps<T>) => void): () => void
+  /**
+   * Calls `listener` now and whenever props change (each frame, play, pause, settings). Returns an unsubscribe.
+   *
+   * @example
+   * const off = manager.subscribe(({ frame }) => console.log(frame))
+   */
+  subscribe(listener: (props: SketchProps<T, P>) => void): () => void
+  /** Jumps to `time` in seconds and renders. Does nothing while recording. */
   seek(time: number): void
 }
 
@@ -32,16 +91,57 @@ export interface UpdateOptions {
   replace?: boolean
 }
 
+/** Options for framework bindings. */
 export interface CreateSketchOptions {
+  /** Runs around each draw, so a framework can track what the sketch reads. The Vue package uses it. */
   wrapRender?: (draw: () => void) => void
 }
 
-export async function createSketch<T extends ContextType = "2d">(
+/**
+ * Runs a sketch on a canvas. The canvas must be inside an element, whose size it follows.
+ *
+ * @example
+ * const manager = await createSketch(canvas, grid) // a definition from `defineSketch`
+ * manager.params.set({ count: 20 })
+ */
+export function createSketch<T extends ContextType = "2d", P extends ParamSchema = NoParams>(
+  canvas: HTMLCanvasElement,
+  definition: SketchDefinition<T, P>,
+  options?: CreateSketchOptions,
+): Promise<SketchManager<T, P>>
+/**
+ * Runs a sketch function with its settings, for sketches without params.
+ *
+ * @example
+ * const manager = await createSketch(document.querySelector("canvas")!, ({ context }) => ({ width, height }) => {
+ *   context.fillRect(0, 0, width / 2, height / 2)
+ * })
+ */
+export function createSketch<T extends ContextType = "2d">(
   canvas: HTMLCanvasElement,
   sketch: SketchFn<T>,
-  initialSettings: SketchSettings<T> = {},
+  settings?: SketchSettingsFor<T>,
+  options?: CreateSketchOptions,
+): Promise<SketchManager<T>>
+export function createSketch(
+  canvas: HTMLCanvasElement,
+  input: SketchFn<ContextType, ParamSchema> | SketchDefinition<ContextType, ParamSchema>,
+  settingsOrOptions?: SketchSettingsFor<ContextType> | CreateSketchOptions,
   options: CreateSketchOptions = {},
-): Promise<SketchManager<T>> {
+): Promise<SketchManager<ContextType, ParamSchema>> {
+  if (typeof input === "function") {
+    return start(canvas, input, (settingsOrOptions ?? {}) as SketchSettingsFor<ContextType>, {}, options)
+  }
+  return start(canvas, input.sketch, input.settings, input.params, (settingsOrOptions ?? {}) as CreateSketchOptions)
+}
+
+async function start<T extends ContextType, P extends ParamSchema>(
+  canvas: HTMLCanvasElement,
+  sketch: SketchFn<T, P>,
+  initialSettings: SketchSettingsFor<T>,
+  schema: P,
+  options: CreateSketchOptions,
+): Promise<SketchManager<T, P>> {
   // Setup
 
   const contextType: ContextType = initialSettings.context ?? "2d"
@@ -54,12 +154,14 @@ export async function createSketch<T extends ContextType = "2d">(
   const parent = canvas.parentElement
   if (!parent) throw new Error("[canvascraft] Canvas must be attached to the DOM")
 
-  const props = { canvas, context, settings: { ...initialSettings } } as SketchProps<T>
-  const state: SketchState<T> = { canvas, context, parent, props, settings: props.settings, hooks: {} }
+  const params = createParamStore(schema)
+  const props = { canvas, context, settings: { ...initialSettings }, params: params.values } as SketchProps<T, P>
+  const state: SketchState<T, P> = { canvas, context, parent, props, settings: props.settings, hooks: {} }
 
   // Modules
+  // Each module gets the shared state plus the functions it needs from the others.
 
-  const changes = createEmitter<SketchProps<T>>()
+  const changes = createEmitter<SketchProps<T, P>>()
   const notify = () => changes.emit(props)
 
   const { render } = createRenderer(state, { wrapRender: options.wrapRender, notify })
@@ -74,13 +176,29 @@ export async function createSketch<T extends ContextType = "2d">(
 
   // Manager
 
-  const load = async (fn: SketchFn<T>) => {
+  // `loads` counts calls, so when setup runs again before an earlier (async) setup finished, the older result is
+  // unloaded and dropped instead of replacing the newer one.
+  let current = sketch
+  let loads = 0
+  const load = async (fn: SketchFn<T, P>) => {
+    const run = ++loads
+    current = fn
     state.hooks.unload?.(props)
     state.hooks = {}
     const result = await fn(props)
-    state.hooks = typeof result === "function" ? { render: result } : result
+    const hooks = typeof result === "function" ? { render: result } : result
+    if (run !== loads) {
+      hooks.unload?.(props)
+      return
+    }
+    state.hooks = hooks
     state.hooks.resize?.(props)
     render()
+  }
+
+  const onParamsChange = (changed: (keyof P)[]) => {
+    if (changed.some((key) => schema[key]?.reload)) load(current).catch(console.error)
+    else requestRender()
   }
 
   const update = (next: SketchSettings<T>, { replace = false }: UpdateOptions = {}) => {
@@ -105,7 +223,7 @@ export async function createSketch<T extends ContextType = "2d">(
     notify()
   }
 
-  const subscribe = (listener: (props: SketchProps<T>) => void) => {
+  const subscribe = (listener: (props: SketchProps<T, P>) => void) => {
     const unsubscribe = changes.subscribe(listener)
     listener(props)
     return unsubscribe
@@ -117,6 +235,7 @@ export async function createSketch<T extends ContextType = "2d">(
     state.hooks = {}
     viewport.stop()
     hotkeys.stop()
+    unsubscribeParams()
   }
 
   // Start
@@ -137,10 +256,12 @@ export async function createSketch<T extends ContextType = "2d">(
 
   viewport.start()
   hotkeys.start()
+  const unsubscribeParams = params.subscribe((_, changed) => onParamsChange(changed))
   if (state.settings.animate && state.settings.playing !== false) play()
 
   return {
     props,
+    params,
     play,
     pause,
     togglePlay,
