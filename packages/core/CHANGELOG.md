@@ -13,8 +13,9 @@
   - `vec2` helpers for 2D tuples, `grid()` for UV grids and `poissonDisk()` for evenly scattered points
   - `color` utilities: parsing, OKLCH and HSL conversions, perceptual mixing, gradients, palettes, blending and WCAG
     contrast
-  - `geometry` utilities: bounds, area, point-in-polygon, cleanup, box and circle clipping, hatching (with holes), Chaikin
-    and Catmull-Rom smoothing, resampling`
+  - `geometry` utilities: bounds, area, point-in-polygon, cleanup, box and circle clipping, hatching (with holes),
+    Chaikin
+    and Catmull-Rom smoothing, resampling
 
 ### Patch Changes
 

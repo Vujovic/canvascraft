@@ -1,3 +1,10 @@
 .idea/
+.code/
 node_modules/
+dist/
 .vitest/
+coverage/
+*.tgz
+*.log
+.env*
+.DS_Store

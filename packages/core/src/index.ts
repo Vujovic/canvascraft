@@ -12,7 +12,7 @@ export type { PaperSize } from "./units/paper-sizes"
 
 export type { ImageEncoding } from "./sketch/export"
 
-export { createRandom } from "./utils/random"
+export { createRandom, randomSeed } from "./utils/random"
 export type { Random } from "./utils/random"
 
 export { createNoise } from "./utils/noise"
@@ -27,5 +27,8 @@ export type { Vec2 } from "./utils/vec2"
 
 export * as geometry from "./utils/geometry"
 export type { Box, Path } from "./utils/geometry"
+
+export * as color from "./utils/color"
+export type { ColorInput, Hsl, NamedColor, Oklch, Rgba } from "./utils/color"
 
 export type * from "./sketch/types"
