@@ -1,5 +1,11 @@
 # @canvascraft/core
 
+## 0.2.1
+
+### Patch Changes
+
+- b0ffa4f: Export the color namespace, its types and randomSeed, which were missing from 0.2.0
+
 ## 0.2.0
 
 ### Minor Changes
