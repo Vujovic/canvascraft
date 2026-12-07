@@ -129,6 +129,8 @@ export function useSketch<T extends ContextType = "2d">(
       })
 
       error.value = undefined
+      const initialSketch = unref(sketch)
+      const initialSettings = toValue(settings)
       createSketch(element, unref(sketch), toValue(settings), { wrapRender })
         .then((created) => {
           if (cancelled) {
@@ -138,6 +140,11 @@ export function useSketch<T extends ContextType = "2d">(
           current = created
           manager.value = created
           unsubscribe = created.subscribe((props) => Object.assign(state, pickState(props)))
+
+          const latestSettings = toValue(settings)
+          if (latestSettings !== initialSettings) created.update(latestSettings)
+          const latestSketch = unref(sketch)
+          if (latestSketch !== initialSketch) return created.reload(latestSketch)
         })
         .catch(fail)
     },
