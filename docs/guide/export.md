@@ -1,0 +1,129 @@
+# Export and recording
+
+## Save a frame
+
+Click a sketch and press **⌘/Ctrl+S** to download the current frame as a PNG. From code, call `exportFrame()` on the
+manager:
+
+```ts
+const manager = await createSketch(canvas, sketch)
+
+await manager.exportFrame() // downloads a PNG
+const blob = await manager.exportFrame({ download: false }) // just returns it
+```
+
+A sketch with a fixed size, like `dimensions: [1920, 1080]`, exports at exactly that size, however small the preview
+is. A sketch that fills its parent exports at the parent's size.
+
+## Record an animation
+
+Press **⌘/Ctrl+Shift+S** to record an animation, and **Esc** to cancel. Recording needs a `duration`. It renders
+every frame of one loop, one by one at exactly your `fps`, and downloads them as numbered PNGs in a zip: `000.png`,
+`001.png`, and so on.
+
+Try it with the toolbar at the bottom of this sketch: Record saves its 4-second loop.
+
+<script setup>
+import { defineSketch, easeInOutCubic, pingPong } from "@canvascraft/core"
+import { SketchControls } from "@canvascraft/vue"
+
+const orbit = defineSketch({
+  settings: { background: "#1d2d44", animate: true, duration: 4 },
+  sketch: () => {
+    const count = 36
+
+    return ({ context, width, height, playhead }) => {
+      const size = Math.min(width, height)
+
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count + playhead) * Math.PI * 2
+        const t = easeInOutCubic(pingPong(playhead + (i % 6) / 6))
+        const distance = size * (0.12 + 0.28 * t)
+        const x = width / 2 + Math.cos(angle) * distance
+        const y = height / 2 + Math.sin(angle) * distance
+
+        context.fillStyle = `hsl(${(i / count) * 360} 75% 65%)`
+        context.beginPath()
+        context.arc(x, y, size * 0.025, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  },
+})
+</script>
+
+<div style="height: 400px">
+  <ClientOnly>
+    <Sketch :sketch="orbit" v-slot="controls">
+      <SketchControls :controls="controls" />
+    </Sketch>
+  </ClientOnly>
+</div>
+
+From code, `record()` takes a progress callback and an `AbortSignal` to cancel:
+
+```ts
+const controller = new AbortController()
+
+await manager.record({
+  onProgress: (progress) => console.log(`${Math.round(progress * 100)}%`),
+  signal: controller.signal,
+})
+```
+
+## Make a video
+
+To turn the frames into a video, unzip them and run [ffmpeg](https://ffmpeg.org) in that folder:
+
+```sh
+ffmpeg -framerate 60 -i %03d.png -c:v libx264 -pix_fmt yuv420p out.mp4
+```
+
+Use your sketch's `fps` for `-framerate`. `%03d` matches three-digit names; the digits follow the frame count, so a
+recording of 1000 frames or more needs `%04d`.
+
+## Export settings
+
+| Setting            | Default       | What it does                                           |
+| ------------------ | ------------- | ------------------------------------------------------ |
+| `name`             | `"sketch"`    | The file name                                          |
+| `timestamp`        | `true`        | Puts the date and time in front of the file name       |
+| `encoding`         | `"image/png"` | Or `"image/jpeg"` or `"image/webp"`                    |
+| `encodingQuality`  | none          | Quality from 0 to 1, for JPEG and WebP                 |
+| `exportPixelRatio` | `1`           | Set to `2` to export at twice the size                 |
+| `exportParams`     | `true`        | Saves the params as a `.json` file next to each export |
+
+[See all settings](/api/SketchSettings)
+
+Saving the params means you can always make an image again. The `.json` holds the `time` and the `params`; load them
+back with:
+
+```ts
+manager.params.fromJSON(saved.params)
+```
+
+## Hotkeys
+
+| Action            | Default        |
+| ----------------- | -------------- |
+| `exportFrame`     | ⌘/Ctrl+S       |
+| `record`          | ⌘/Ctrl+Shift+S |
+| `cancelRecording` | Esc            |
+| `togglePlay`      | Space          |
+
+[See all hotkeys](/api/HotkeyMap)
+
+Only the sketch you used last reacts, and never while you're typing in a field. To change a key or turn one off, pass
+a map:
+
+```ts
+settings: {
+    hotkeys: {
+        togglePlay: "p", record
+    :
+        false
+    }
+}
+```
+
+`hotkeys: false` turns them all off.

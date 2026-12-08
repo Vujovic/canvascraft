@@ -12,7 +12,8 @@ export type Path = readonly Vec2[]
 /** An axis-aligned box as `[[minX, minY], [maxX, maxY]]`, the shape `bounds()` returns. */
 export type Box = readonly [min: Vec2, max: Vec2]
 
-type Point = [x: number, y: number]
+/** A point the geometry helpers return. Unlike `Vec2` it isn't readonly, so you can change it in place. */
+export type Point = [x: number, y: number]
 
 // Measuring
 

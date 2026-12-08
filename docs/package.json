@@ -1,0 +1,20 @@
+{
+  "name": "docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "typedoc && vitepress dev",
+    "build": "typedoc && vitepress build"
+  },
+  "dependencies": {
+    "@canvascraft/core": "workspace:*",
+    "@canvascraft/vue": "workspace:*",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typedoc-vitepress-theme": "^1.1.4",
+    "vitepress": "2.0.0-alpha.21"
+  }
+}

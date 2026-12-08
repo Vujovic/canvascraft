@@ -1,0 +1,46 @@
+import { defineConfig } from "vitepress"
+import typedocSidebar from "../api/typedoc-sidebar.json"
+
+export default defineConfig({
+  title: "canvascraft",
+  description: "Creative coding in TypeScript. Sketch, animate, tweak and export.",
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/logo.svg" }]],
+  themeConfig: {
+    logo: { light: "/logo-light.svg", dark: "/logo.svg" },
+    nav: [
+      { text: "Guide", link: "/guide/getting-started" },
+      { text: "Examples", link: "/examples/" },
+      { text: "API", link: "/api/" },
+    ],
+    sidebar: {
+      "/guide/": [
+        {
+          text: "Guide",
+          items: [
+            { text: "Why canvascraft", link: "/guide/why" },
+            { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Sketches", link: "/guide/sketches" },
+            { text: "Animation", link: "/guide/animation" },
+            { text: "Randomness and noise", link: "/guide/randomness" },
+            { text: "Params", link: "/guide/params" },
+            { text: "Export and recording", link: "/guide/export" },
+            { text: "Helpers", link: "/guide/helpers" },
+          ],
+        },
+        {
+          text: "Frameworks",
+          items: [{ text: "Vue", link: "/guide/vue" }],
+        },
+        {
+          text: "Advanced",
+          items: [
+            { text: "Print and units", link: "/guide/print" },
+            { text: "WebGL", link: "/guide/webgl" },
+          ],
+        },
+      ],
+      "/api/": [{ text: "API", link: "/api/", items: typedocSidebar }],
+    },
+    socialLinks: [{ icon: "github", link: "https://github.com/Vujovic/canvascraft" }],
+  },
+})

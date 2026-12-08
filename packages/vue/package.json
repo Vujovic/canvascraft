@@ -4,6 +4,7 @@
   "description": "Vue 3 components and composables for @canvascraft/core: <Sketch>, <SketchControls> and useSketch.",
   "license": "MIT",
   "author": "njegos.dev",
+  "homepage": "https://canvascraft.njegos.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Vujovic/canvascraft.git",

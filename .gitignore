@@ -8,3 +8,5 @@ coverage/
 *.log
 .env*
 .DS_Store
+docs/.vitepress/cache
+docs/api

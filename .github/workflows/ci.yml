@@ -17,3 +17,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @canvascraft/core exec playwright install --with-deps chromium
       - run: pnpm check
+      - name: Build the docs
+        run: pnpm --filter docs build

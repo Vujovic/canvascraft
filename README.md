@@ -1,38 +1,62 @@
 # canvascraft
 
-Creative coding in TypeScript, in the spirit of [canvas-sketch](https://github.com/mattdesl/canvas-sketch):
-you write a sketch, and canvascraft handles sizing (including print sizes in cm, mm and inches), the animation loop,
-high-resolution PNG export and frame-perfect loop recording.
+Creative coding in TypeScript. You write a sketch, and canvascraft sizes the canvas, runs the animation loop, and saves
+frames and seamless loops, with seeded randomness, noise and a set of helpers built in.
 
-| Package                                |                                                                  |                                                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| [`@canvascraft/core`](./packages/core) | Framework-agnostic engine, seeded random and noise, math helpers | [![npm](https://img.shields.io/npm/v/@canvascraft/core)](https://www.npmjs.com/package/@canvascraft/core) |
-| [`@canvascraft/vue`](./packages/vue)   | `<Sketch>`, `<SketchControls>` and `useSketch` for Vue 3.5+      | [![npm](https://img.shields.io/npm/v/@canvascraft/vue)](https://www.npmjs.com/package/@canvascraft/vue)   |
+**[Documentation](https://canvascraft.njegos.dev)** · **[Examples](https://canvascraft.njegos.dev/examples/)** ·
+**[API reference](https://canvascraft.njegos.dev/api/)**
 
-## At a glance
+| Package                                |                                                                    |                                                                                                           |
+|----------------------------------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| [`@canvascraft/core`](./packages/core) | The sketch engine and helpers. Plain TypeScript, works in any page | [![npm](https://img.shields.io/npm/v/@canvascraft/core)](https://www.npmjs.com/package/@canvascraft/core) |
+| [`@canvascraft/vue`](./packages/vue)   | `<Sketch>`, `<SketchControls>` and `useSketch` for Vue 3.5+        | [![npm](https://img.shields.io/npm/v/@canvascraft/vue)](https://www.npmjs.com/package/@canvascraft/vue)   |
+
+## A whole sketch
 
 ```ts
-import { createRandom, defineSketch } from "@canvascraft/core"
+import {color, createSketch, defineSketch} from "@canvascraft/core"
 
-export default defineSketch(
-  { dimensions: "A4", units: "cm", pixelsPerInch: 300, animate: true, duration: 4, fps: 30, background: "#f4efe6" },
-  () => {
-    const random = createRandom("seed") // same seed, same piece
-    return ({ context, width, height, playhead }) => {}
-  },
-)
+const dots = defineSketch({
+    settings: {background: "#10131c", animate: true, duration: 4},
+    sketch: () => {
+        return ({context, width, height, playhead}) => {
+            const radius = Math.min(width, height) * 0.3
+
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12 + playhead) * Math.PI * 2
+                const x = width / 2 + Math.cos(angle) * radius
+                const y = height / 2 + Math.sin(angle) * radius
+                context.fillStyle = color.toCss(color.gradient(["#34d399", "#11edf8", "#818cf8"], i / 11))
+                context.beginPath()
+                context.arc(x, y, radius / 8, 0, Math.PI * 2)
+                context.fill()
+            }
+        }
+    },
+})
+
+await createSketch(document.querySelector("canvas")!, dots)
 ```
 
-- **Print-ready:** paper presets, physical units, bleed, and a preview that scales to fit while exports render at full
-  resolution
-- **Animation:** time-based loop with `fps`, `duration` and `playhead` for seamless loops
-- **Export:** ⌘/Ctrl+S for a PNG, ⌘/Ctrl+Shift+S records every frame of the loop to a zip
-- **Typed:** `context: 'webgl2'` gives you a `WebGL2RenderingContext`, and 2D sketches get a 2D context
-- **Deterministic:** seeded random, simplex noise and frames derived from time, so exports match the screen
-- **Vue:** reactive settings, sketches that redraw when the refs they read change, and HMR that keeps the animation
-  running
+## What you get
 
-See each package's README for the full API.
+- **Animation:** `time` and `playhead` run at the same speed on every screen, and `playhead` goes from exactly 0 to 1
+  in each loop.
+- **Export:** ⌘/Ctrl+S saves a frame, and ⌘/Ctrl+Shift+S records every frame of the loop to a zip.
+- **Randomness:** seeded random, 1D to 4D noise, `loopNoise` for seamless loops, and forks.
+- **Params:** declare each value once with its range, and get it typed and checked.
+- **Helpers:** OKLCH colour, easing, geometry, vectors and sampling, with no other dependencies.
+- **Typed:** `context: "webgl2"` gives you a `WebGL2RenderingContext`, and every export is documented.
+- **Print:** paper sizes, real units and bleed, when you need them.
+
+## Development
+
+```sh
+pnpm install
+pnpm dev          # the playground
+pnpm check        # typecheck, lint, tests and formatting
+pnpm --filter docs dev
+```
 
 ## License
 

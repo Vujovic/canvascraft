@@ -45,7 +45,7 @@ export * as vec2 from "./utils/vec2"
 export type { Vec2 } from "./utils/vec2"
 
 export * as geometry from "./utils/geometry"
-export type { Box, Path } from "./utils/geometry"
+export type { Box, Path, Point } from "./utils/geometry"
 
 export * as color from "./utils/color"
 export type { ColorInput, Hsl, NamedColor, Oklch, Rgba } from "./utils/color"

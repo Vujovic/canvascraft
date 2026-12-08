@@ -8,7 +8,7 @@ import tseslint from "typescript-eslint"
 export default withVueTs(
   { rootDir: import.meta.dirname },
 
-  { ignores: ["**/dist", "**/node_modules"] },
+  { ignores: ["**/dist", "**/node_modules", "**/.vitepress/cache"] },
 
   js.configs.recommended,
   pluginVue.configs["flat/recommended"],
