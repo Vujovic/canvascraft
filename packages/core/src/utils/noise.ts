@@ -87,7 +87,7 @@ export function createNoise(random: () => number): Noise {
   }
 
   const corner3 = (x: number, y: number, z: number, hash: number) => {
-    let t = 0.6 - x * x - y * y - z * z
+    let t = 0.5 - x * x - y * y - z * z
     if (t < 0) return 0
     t *= t
     return t * t * grad3(hash, x, y, z)
@@ -139,7 +139,7 @@ export function createNoise(random: () => number): Noise {
     const jj = j & 255
     const kk = k & 255
     return (
-      32 *
+      76 *
       (corner3(x0, y0, z0, perm(ii + perm(jj + perm(kk)))) +
         corner3(x0 - i1 + G3, y0 - j1 + G3, z0 - k1 + G3, perm(ii + i1 + perm(jj + j1 + perm(kk + k1)))) +
         corner3(x0 - i2 + 2 * G3, y0 - j2 + 2 * G3, z0 - k2 + 2 * G3, perm(ii + i2 + perm(jj + j2 + perm(kk + k2)))) +

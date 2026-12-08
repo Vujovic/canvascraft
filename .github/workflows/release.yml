@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: [ "@canvascraft/*@*" ]
+    tags: ["@canvascraft/*@*"]
 
 permissions:
   contents: write

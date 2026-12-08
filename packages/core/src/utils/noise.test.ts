@@ -26,4 +26,22 @@ describe("createNoise", () => {
       expect(Math.abs(n.noise3D(x, y, z + 1e-3) - n.noise3D(x, y, z))).toBeLessThan(0.01)
     }
   })
+
+  it("has no seams in 3D: walking a line in tiny steps never jumps", () => {
+    const n = noiseFor("seams")
+    const step = 1e-5
+    let previous = n.noise3D(0, 0.37, 0.71)
+    let jump = 0
+    for (let i = 1; i <= 300_000; i++) {
+      const value = n.noise3D(i * step, 0.37 + i * step * 0.5, 0.71 + i * step * 0.25)
+      jump = Math.max(jump, Math.abs(value - previous))
+      previous = value
+    }
+    expect(jump).toBeLessThan(1e-4)
+  })
+
+  it("stays roughly within -1..1 in 3D", () => {
+    const n = noiseFor("range")
+    for (const [x, y, z] of points) expect(Math.abs(n.noise3D(x, y, z))).toBeLessThanOrEqual(1.05)
+  })
 })
