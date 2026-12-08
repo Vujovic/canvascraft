@@ -1,5 +1,11 @@
 # @canvascraft/core
 
+## 0.4.1
+
+### Patch Changes
+
+- f4ab523: Fix seams in `noise3D` (falloff 0.6 → 0.5). 3D noise values change for the same seed.
+
 ## 0.4.0
 
 ### Minor Changes
