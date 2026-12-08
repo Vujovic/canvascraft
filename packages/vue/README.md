@@ -16,32 +16,32 @@ Requires Vue 3.5+. Sketches, settings and helpers come from `@canvascraft/core`.
 
 ```ts
 // sketches/orbit.ts
-import {defineSketch} from "@canvascraft/core"
+import { defineSketch } from "@canvascraft/core"
 
 export default defineSketch({
-    settings: {background: "#10131c", animate: true, duration: 4},
-    sketch: () => {
-        return ({context, width, height, playhead}) => {
-            const angle = playhead * Math.PI * 2
-            context.fillStyle = "#7dd3fc"
-            context.beginPath()
-            context.arc(width / 2 + Math.cos(angle) * 100, height / 2 + Math.sin(angle) * 100, 20, 0, Math.PI * 2)
-            context.fill()
-        }
-    },
+  settings: { background: "#10131c", animate: true, duration: 4 },
+  sketch: () => {
+    return ({ context, width, height, playhead }) => {
+      const angle = playhead * Math.PI * 2
+      context.fillStyle = "#7dd3fc"
+      context.beginPath()
+      context.arc(width / 2 + Math.cos(angle) * 100, height / 2 + Math.sin(angle) * 100, 20, 0, Math.PI * 2)
+      context.fill()
+    }
+  },
 })
 ```
 
 ```vue
 <script setup lang="ts">
-  import {Sketch, SketchControls} from "@canvascraft/vue"
-  import orbit from "./sketches/orbit"
+import { Sketch, SketchControls } from "@canvascraft/vue"
+import orbit from "./sketches/orbit"
 </script>
 
 <template>
   <div style="height: 100vh">
     <Sketch :sketch="orbit" v-slot="controls">
-      <SketchControls :controls/>
+      <SketchControls :controls />
     </Sketch>
   </div>
 </template>

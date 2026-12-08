@@ -7,32 +7,32 @@ frames and seamless loops, with seeded randomness, noise and a set of helpers bu
 **[API reference](https://canvascraft.njegos.dev/api/)**
 
 | Package                                |                                                                    |                                                                                                           |
-|----------------------------------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| -------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | [`@canvascraft/core`](./packages/core) | The sketch engine and helpers. Plain TypeScript, works in any page | [![npm](https://img.shields.io/npm/v/@canvascraft/core)](https://www.npmjs.com/package/@canvascraft/core) |
 | [`@canvascraft/vue`](./packages/vue)   | `<Sketch>`, `<SketchControls>` and `useSketch` for Vue 3.5+        | [![npm](https://img.shields.io/npm/v/@canvascraft/vue)](https://www.npmjs.com/package/@canvascraft/vue)   |
 
 ## A whole sketch
 
 ```ts
-import {color, createSketch, defineSketch} from "@canvascraft/core"
+import { color, createSketch, defineSketch } from "@canvascraft/core"
 
 const dots = defineSketch({
-    settings: {background: "#10131c", animate: true, duration: 4},
-    sketch: () => {
-        return ({context, width, height, playhead}) => {
-            const radius = Math.min(width, height) * 0.3
+  settings: { background: "#10131c", animate: true, duration: 4 },
+  sketch: () => {
+    return ({ context, width, height, playhead }) => {
+      const radius = Math.min(width, height) * 0.3
 
-            for (let i = 0; i < 12; i++) {
-                const angle = (i / 12 + playhead) * Math.PI * 2
-                const x = width / 2 + Math.cos(angle) * radius
-                const y = height / 2 + Math.sin(angle) * radius
-                context.fillStyle = color.toCss(color.gradient(["#34d399", "#11edf8", "#818cf8"], i / 11))
-                context.beginPath()
-                context.arc(x, y, radius / 8, 0, Math.PI * 2)
-                context.fill()
-            }
-        }
-    },
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12 + playhead) * Math.PI * 2
+        const x = width / 2 + Math.cos(angle) * radius
+        const y = height / 2 + Math.sin(angle) * radius
+        context.fillStyle = color.toCss(color.gradient(["#34d399", "#11edf8", "#818cf8"], i / 11))
+        context.beginPath()
+        context.arc(x, y, radius / 8, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  },
 })
 
 await createSketch(document.querySelector("canvas")!, dots)

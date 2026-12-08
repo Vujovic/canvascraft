@@ -1,5 +1,11 @@
 # @canvascraft/core
 
+## 0.4.2
+
+### Patch Changes
+
+- ad5a738: Export the Point type that the geometry helpers return.
+
 ## 0.4.1
 
 ### Patch Changes

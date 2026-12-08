@@ -14,22 +14,22 @@ pnpm add @canvascraft/core
 ## Quick start
 
 ```ts
-import {createRandom, createSketch, defineSketch} from "@canvascraft/core"
+import { createRandom, createSketch, defineSketch } from "@canvascraft/core"
 
 const circles = defineSketch({
-    settings: {background: "#f4efe6"},
-    sketch: () => {
-        return ({context, width, height}) => {
-            const random = createRandom("hello") // the same seed draws the same circles
+  settings: { background: "#f4efe6" },
+  sketch: () => {
+    return ({ context, width, height }) => {
+      const random = createRandom("hello") // the same seed draws the same circles
 
-            for (let i = 0; i < 40; i++) {
-                context.fillStyle = random.pick(["#e63946", "#f4a261", "#2a9d8f", "#264653"])
-                context.beginPath()
-                context.arc(random.range(0, width), random.range(0, height), random.range(10, 40), 0, Math.PI * 2)
-                context.fill()
-            }
-        }
-    },
+      for (let i = 0; i < 40; i++) {
+        context.fillStyle = random.pick(["#e63946", "#f4a261", "#2a9d8f", "#264653"])
+        context.beginPath()
+        context.arc(random.range(0, width), random.range(0, height), random.range(10, 40), 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  },
 })
 
 await createSketch(document.querySelector("canvas")!, circles)
@@ -40,7 +40,7 @@ The canvas fills its parent element and stays sharp on any screen. Press ⌘/Ctr
 ## Guides
 
 | Topic                                                                   | What it covers                                                      |
-|-------------------------------------------------------------------------|---------------------------------------------------------------------|
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | [Sketches](https://canvascraft.njegos.dev/guide/sketches)               | Setup and render, props, size and hooks                             |
 | [Animation](https://canvascraft.njegos.dev/guide/animation)             | `time`, `playhead`, loops, easing and frame rate                    |
 | [Randomness and noise](https://canvascraft.njegos.dev/guide/randomness) | Seeds, random values, noise, `loopNoise` and forks                  |

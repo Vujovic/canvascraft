@@ -1,68 +1,68 @@
 :root {
-    --vp-nav-logo-height: 48px;
-    --vp-c-brand-1: #167a58;
-    --vp-c-brand-2: #1b8f67;
-    --vp-c-brand-3: #167a58;
-    --vp-c-brand-soft: rgba(27, 143, 103, 0.14);
-    --vp-button-brand-hover-bg: #1b8f67;
-    --vp-home-hero-name-color: transparent;
-    --vp-home-hero-name-background: linear-gradient(120deg, #0e9fb0, #1b8f67);
+  --vp-nav-logo-height: 48px;
+  --vp-c-brand-1: #167a58;
+  --vp-c-brand-2: #1b8f67;
+  --vp-c-brand-3: #167a58;
+  --vp-c-brand-soft: rgba(27, 143, 103, 0.14);
+  --vp-button-brand-hover-bg: #1b8f67;
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #0e9fb0, #1b8f67);
 }
 
 .dark {
-    --vp-c-brand-1: #11edf8;
-    --vp-c-brand-2: #1bb886;
-    --vp-c-brand-soft: rgba(17, 237, 248, 0.14);
-    --vp-home-hero-name-background: linear-gradient(120deg, #11edf8, #1b8f67);
+  --vp-c-brand-1: #11edf8;
+  --vp-c-brand-2: #1bb886;
+  --vp-c-brand-soft: rgba(17, 237, 248, 0.14);
+  --vp-home-hero-name-background: linear-gradient(120deg, #11edf8, #1b8f67);
 }
 
 .vp-doc td:nth-child(2) code {
-    padding: 0;
-    background: none;
-    color: var(--vp-c-text-1);
+  padding: 0;
+  background: none;
+  color: var(--vp-c-text-1);
 }
 
 .vp-doc td:nth-child(2) a code {
-    color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
 }
 
 .vp-doc td:nth-child(2) {
-    font-family: var(--vp-font-family-mono);
-    font-size: 13px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
 }
 
 .examples-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 16px;
-    margin: 24px 0 48px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 24px 0 48px;
 }
 
 .home-demo {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
-    align-items: stretch;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: stretch;
 }
 
 @media (min-width: 960px) {
-    .home-demo {
-        grid-template-columns: 3fr 2fr;
-    }
+  .home-demo {
+    grid-template-columns: 3fr 2fr;
+  }
 }
 
 .home-demo div[class*="language-"] {
-    margin: 0;
+  margin: 0;
 }
 
 .home-demo__sketch {
-    min-height: 280px;
-    overflow: hidden;
-    border-radius: 8px;
+  min-height: 280px;
+  overflow: hidden;
+  border-radius: 8px;
 }
 
 @media (max-width: 959px) {
-    .VPHero.has-image .image {
-        margin: 0 0 1.5rem;
-    }
+  .VPHero.has-image .image {
+    margin: 0 0 1.5rem;
+  }
 }

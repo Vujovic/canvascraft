@@ -14,7 +14,7 @@ The canvas sizes itself to fit its parent element, so give the parent a size.
 
 ```html
 <div style="width: 100vw; height: 100vh">
-    <canvas></canvas>
+  <canvas></canvas>
 </div>
 ```
 
@@ -23,29 +23,29 @@ The canvas sizes itself to fit its parent element, so give the parent a size.
 A sketch has settings and a sketch function. The sketch function runs once for setup and returns a render function.
 
 ```ts
-import {createRandom, createSketch, defineSketch} from "@canvascraft/core"
+import { createRandom, createSketch, defineSketch } from "@canvascraft/core"
 
 const circles = defineSketch({
-    settings: {dimensions: [1920, 1080], background: "#f4efe6"},
-    sketch: () => {
-        const random = createRandom("hello")
-        const palette = ["#e63946", "#f4a261", "#2a9d8f", "#264653"]
-        const shapes = Array.from({length: 150}, () => ({
-            x: random.range(0, 1920),
-            y: random.range(0, 1080),
-            radius: random.range(10, 80),
-            color: random.pick(palette),
-        }))
+  settings: { dimensions: [1920, 1080], background: "#f4efe6" },
+  sketch: () => {
+    const random = createRandom("hello")
+    const palette = ["#e63946", "#f4a261", "#2a9d8f", "#264653"]
+    const shapes = Array.from({ length: 150 }, () => ({
+      x: random.range(0, 1920),
+      y: random.range(0, 1080),
+      radius: random.range(10, 80),
+      color: random.pick(palette),
+    }))
 
-        return ({context}) => {
-            for (const {x, y, radius, color} of shapes) {
-                context.fillStyle = color
-                context.beginPath()
-                context.arc(x, y, radius, 0, Math.PI * 2)
-                context.fill()
-            }
-        }
-    },
+    return ({ context }) => {
+      for (const { x, y, radius, color } of shapes) {
+        context.fillStyle = color
+        context.beginPath()
+        context.arc(x, y, radius, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  },
 })
 
 await createSketch(document.querySelector("canvas")!, circles)
@@ -120,28 +120,28 @@ there's nothing to clear.
 
 ```ts
 const pulse = defineSketch({
-    settings: {dimensions: [1920, 1080], background: "#f4efe6", animate: true, duration: 4},
-    sketch: () => {
-        const random = createRandom("hello")
-        const palette = ["#e63946", "#f4a261", "#2a9d8f", "#264653"]
-        const shapes = Array.from({length: 150}, () => ({
-            x: random.range(0, 1920),
-            y: random.range(0, 1080),
-            radius: random.range(10, 80),
-            color: random.pick(palette),
-            offset: random.range(0, 1),
-        }))
+  settings: { dimensions: [1920, 1080], background: "#f4efe6", animate: true, duration: 4 },
+  sketch: () => {
+    const random = createRandom("hello")
+    const palette = ["#e63946", "#f4a261", "#2a9d8f", "#264653"]
+    const shapes = Array.from({ length: 150 }, () => ({
+      x: random.range(0, 1920),
+      y: random.range(0, 1080),
+      radius: random.range(10, 80),
+      color: random.pick(palette),
+      offset: random.range(0, 1),
+    }))
 
-        return ({context, playhead}) => {
-            for (const {x, y, radius, color, offset} of shapes) {
-                const scale = 0.5 + 0.5 * Math.sin((playhead + offset) * Math.PI * 2)
-                context.fillStyle = color
-                context.beginPath()
-                context.arc(x, y, radius * scale, 0, Math.PI * 2)
-                context.fill()
-            }
-        }
-    },
+    return ({ context, playhead }) => {
+      for (const { x, y, radius, color, offset } of shapes) {
+        const scale = 0.5 + 0.5 * Math.sin((playhead + offset) * Math.PI * 2)
+        context.fillStyle = color
+        context.beginPath()
+        context.arc(x, y, radius * scale, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  },
 })
 ```
 
