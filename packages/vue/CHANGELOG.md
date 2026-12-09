@@ -1,5 +1,12 @@
 # @canvascraft/vue
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [5fedc6f]
+  - @canvascraft/core@0.6.0
+
 ## 0.2.1
 
 ### Patch Changes

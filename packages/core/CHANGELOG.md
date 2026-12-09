@@ -1,5 +1,11 @@
 # @canvascraft/core
 
+## 0.6.0
+
+### Minor Changes
+
+- 5fedc6f: Record animations as GIFs: recordFormat: "gif" saves one looping GIF instead of a zip of frames. One 256-colour palette is shared by the whole loop, and sketches above 50 fps are recorded at 50 fps.
+
 ## 0.5.0
 
 ### Minor Changes
