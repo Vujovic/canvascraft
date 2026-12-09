@@ -1,5 +1,11 @@
 # @canvascraft/core
 
+## 0.9.2
+
+### Patch Changes
+
+- Releases are now published from GitHub Actions with npm provenance, so npm shows which commit and workflow built each version.
+
 ## 0.9.1
 
 ### Patch Changes
