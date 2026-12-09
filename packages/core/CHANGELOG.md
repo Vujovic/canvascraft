@@ -1,5 +1,11 @@
 # @canvascraft/core
 
+## 0.9.1
+
+### Patch Changes
+
+- The README links the new Triangles and cells guide.
+
 ## 0.9.0
 
 ### Minor Changes
