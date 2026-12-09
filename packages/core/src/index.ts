@@ -46,6 +46,9 @@ export * from "./utils/math"
 export * from "./utils/easing"
 export * from "./utils/sampling"
 
+export { delaunay, relax, voronoi } from "./utils/delaunay"
+export type { Delaunay } from "./utils/delaunay"
+
 /** 2D vectors as `[x, y]` tuples: add, scale, rotate, normalize and more. Every function returns a new vector. */
 export * as vec2 from "./utils/vec2"
 export type { Vec2 } from "./utils/vec2"

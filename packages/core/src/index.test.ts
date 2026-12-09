@@ -15,6 +15,7 @@ it("exports the public API", () => {
       "dampArray",
       "defineSketch",
       "degToRad",
+      "delaunay",
       "easeInBack",
       "easeInCirc",
       "easeInCubic",
@@ -56,9 +57,11 @@ it("exports the public API", () => {
       "poissonDisk",
       "radToDeg",
       "randomSeed",
+      "relax",
       "resolveHotkeys",
       "smoothstep",
       "vec2",
+      "voronoi",
       "wrap",
     ]
   `)
