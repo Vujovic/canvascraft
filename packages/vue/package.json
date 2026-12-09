@@ -1,6 +1,6 @@
 {
   "name": "@canvascraft/vue",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Vue 3 components for @canvascraft/core: <Sketch>, a live params panel and useSketch.",
   "license": "MIT",
   "author": "njegos.dev",

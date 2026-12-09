@@ -1,5 +1,13 @@
 # @canvascraft/core
 
+## 0.9.0
+
+### Minor Changes
+
+- New point helpers: `delaunay(points)` joins points into triangles (with `edges`, `hull` and `neighbors(i)`),
+  `voronoi(points, box)` splits a box into one cell per point, and `relax(points, box, iterations)` evens points out by
+  moving each to the centre of its cell.
+
 ## 0.8.0
 
 ### Minor Changes
