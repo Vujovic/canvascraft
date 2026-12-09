@@ -1,5 +1,12 @@
 # @canvascraft/vue
 
+## 0.5.0
+
+### Minor Changes
+
+- Breaking: the SketchControlsApi type is renamed back to SketchControls, now that the component of that name is gone.
+  Change import type { SketchControlsApi } to import type { SketchControls }.
+
 ## 0.4.1
 
 ### Patch Changes

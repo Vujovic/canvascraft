@@ -42,7 +42,8 @@ await createSketch(document.querySelector("canvas")!, dots)
 
 - **Animation:** `time` and `playhead` run at the same speed on every screen, and `playhead` goes from exactly 0 to 1
   in each loop.
-- **Export:** ⌘/Ctrl+E saves a frame, and ⌘/Ctrl+Shift+E records every frame of the loop to a zip.
+- **Export:** ⌘/Ctrl+E saves a frame as PNG, JPEG, WebP or SVG, and ⌘/Ctrl+Shift+E records the loop to a zip of frames
+  or a GIF.
 - **Randomness:** seeded random, 1D to 4D noise, `loopNoise` for seamless loops, and forks.
 - **Params:** declare each value once with its range, and get it typed and checked. Changes survive a reload and can
   be undone, and in Vue a panel builds a control for each one.

@@ -1,36 +1,24 @@
-import {
-  createSketch,
-  resolveHotkeys,
-  type ContextType,
-  type ExportFrameOptions,
-  type HotkeyAction,
-  type ImageEncoding,
-  type NoParams,
-  type ParamHistory,
-  type ParamSchema,
-  type ParamValues,
-  type RecordFormat,
-  type RecordOptions,
-  type SketchDefinition,
-  type SketchFn,
-  type SketchManager,
-  type SketchProps,
-  type SketchSettingsFor,
+import { effect, readonly, ref, shallowReactive, shallowRef, stop, toValue, unref, watch } from "vue"
+import { createSketch, resolveHotkeys } from "@canvascraft/core"
+
+import type {
+  ContextType,
+  ExportFrameOptions,
+  HotkeyAction,
+  ImageEncoding,
+  NoParams,
+  ParamHistory,
+  ParamSchema,
+  ParamValues,
+  RecordFormat,
+  RecordOptions,
+  SketchDefinition,
+  SketchFn,
+  SketchManager,
+  SketchProps,
+  SketchSettingsFor,
 } from "@canvascraft/core"
-import {
-  effect,
-  readonly,
-  ref,
-  shallowReactive,
-  shallowRef,
-  stop,
-  toValue,
-  unref,
-  watch,
-  type MaybeRef,
-  type MaybeRefOrGetter,
-  type ReactiveEffectRunner,
-} from "vue"
+import type { MaybeRef, MaybeRefOrGetter, ReactiveEffectRunner } from "vue"
 
 /** The reactive part of a sketch's props, for templates. Updates every frame while playing. */
 export interface SketchState {
@@ -59,7 +47,7 @@ export interface SketchState {
 }
 
 /**
- * What `<Sketch>`'s slot, its template ref and `useSketch` give you. Exported as `SketchControlsApi`.
+ * What `<Sketch>`'s slot, its template ref and `useSketch` give you.
  *
  * @example
  * const { state, params, setParams } = useSketch(canvas, grid)

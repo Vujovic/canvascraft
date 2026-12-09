@@ -177,7 +177,7 @@ await manager.record({ recordFormat: "gif" })
 `exportFrame()` takes `encoding`, `encodingQuality` and `exportPixelRatio`. `record()` takes those too, plus
 `recordFormat`. The sketch's settings stay as they were.
 
-The [panel](./vue#params-panel) uses these options. Next to Export, it has a picker for the format (PNG, JPEG, WebP or
+The [params panel](./panel) uses these options. Next to Export, it has a picker for the format (PNG, JPEG, WebP or
 SVG) and the scale (1×, 2× or 4×). Next to Record, there's one for ZIP or GIF. They start at the sketch's settings and
 only change the panel's buttons; the hotkeys keep using the settings.
 

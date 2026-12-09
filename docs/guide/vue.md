@@ -141,16 +141,13 @@ For a sketch with [params](./params), the component's slot gives you the values 
 
 ## Params panel
 
-Add `panel` and the sketch gets a floating panel in its top-right corner. It builds a control for each param, and adds
-the rest of what you need while you work: undo and redo, save, load and reset, play and pause with a timeline for
-animations, export and record buttons, and a list of the hotkeys.
+Add `panel` and the sketch gets a floating panel with a control for each param, plus undo, save, playback and export:
 
 ```vue
 <Sketch :sketch="orbit" panel />
 ```
 
-This sketch has three params, `count`, `spread` and `hue`, and an animation, so the panel shows a timeline too. The
-panel starts collapsed; click the **+** in its corner to open it:
+This sketch has three params, `count`, `spread` and `hue`. Click the **+** in its corner to open the panel:
 
 <div style="height: 400px">
   <ClientOnly>
@@ -158,52 +155,7 @@ panel starts collapsed; click the **+** in its corner to open it:
   </ClientOnly>
 </div>
 
-It works for every sketch, with or without params. Anything you put in the slot shows next to the panel.
-
-To change the panel's options, leave out `panel` and put `SketchPanel` in the slot yourself:
-
-```vue
-<Sketch :sketch="orbit" v-slot="controls">
-  <SketchPanel :controls="controls" title="Orbit" :collapsed="false"/>
-</Sketch>
-```
-
-| Prop        | Default      | What it does                                                          |
-| ----------- | ------------ | --------------------------------------------------------------------- |
-| `title`     | `"Controls"` | The heading                                                           |
-| `theme`     | `"auto"`     | `"light"`, `"dark"`, or `"auto"` to follow the page's colour scheme   |
-| `collapsed` | `true`       | Start folded down to a small **+** button; click it to open the panel |
-
-### Colours
-
-The panel follows the page's light or dark mode. Under **Settings**, anyone using it can switch it to light or dark and
-pick another accent colour, and it remembers that choice. To change its colours for everyone, set any of these CSS
-custom properties on the panel or on any element around it:
-
-| Property            | What it colours                          |
-| ------------------- | ---------------------------------------- |
-| `--cc-panel-bg`     | The background                           |
-| `--cc-panel-fg`     | The text                                 |
-| `--cc-panel-muted`  | Secondary text, like the hotkeys         |
-| `--cc-panel-border` | Borders and dividers                     |
-| `--cc-panel-field`  | Inputs, selects and buttons              |
-| `--cc-panel-accent` | Sliders, checkboxes and other highlights |
-| `--cc-panel-font`   | The font, as a `font` shorthand          |
-
-```css
-.my-sketch {
-  --cc-panel-accent: #e63946;
-  --cc-panel-font: 13px/1.6 "Inter", sans-serif;
-}
-```
-
-Use `light-dark()` to give a property a different value in each mode:
-
-```css
-.my-sketch {
-  --cc-panel-bg: light-dark(#fff8f0, #1d2d44);
-}
-```
+The [Params panel](./panel) page covers its controls, options and colours.
 
 ## Build your own
 

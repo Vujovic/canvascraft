@@ -82,7 +82,7 @@ const grid = defineSketch({
 </div>
 
 The panel also has undo, redo, save, reset and export buttons, and lists the hotkeys. The
-[Vue guide](./vue#params-panel) shows how to add it to your own pages.
+[Params panel](./panel) page shows how to add it to your own pages.
 
 ## Kinds of params
 
