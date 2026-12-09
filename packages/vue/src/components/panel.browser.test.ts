@@ -47,7 +47,7 @@ it("lists each param's label and value, and follows changes", async () => {
   const panel = () => screen.container.querySelector(".canvascraft-panel")!
   await vi.waitFor(() =>
     expect(panel().textContent.replace(/\s+/g, "")).toMatch(
-      /^Controls−countColourSettingsUndoRedoSaveLoadResetExportframeExportPNG/,
+      /^Controls−countColourSettingsSaveLoadResetOpenExportframeExportPNG/,
     ),
   )
   const field = () => panel().querySelector<HTMLInputElement>("input[type=number]")!
@@ -279,7 +279,9 @@ describe("history buttons", () => {
     const { screen, api } = await mount(sketch)
     const box = await vi.waitFor(() => screen.container.querySelector<HTMLInputElement>("input[type=checkbox]")!)
     const button = (label: string) =>
-      [...screen.container.querySelectorAll("button")].find((b) => b.textContent.trim() === label)!
+      [...screen.container.querySelectorAll("button")].find(
+        (b) => b.textContent.trim() === label || b.getAttribute("aria-label") === label,
+      )!
     return { api, box, button }
   }
 
@@ -320,6 +322,21 @@ describe("history buttons", () => {
     await vi.waitFor(() => expect(box.checked).toBe(true))
     button("Undo").click()
     await vi.waitFor(() => expect(box.checked).toBe(false))
+  })
+
+  it("open loads an exported .json file, as one undo step", async () => {
+    const { api, box, button } = await setup()
+    const input = document.querySelector<HTMLInputElement>("input[type=file]")!
+    const files = new DataTransfer()
+    files.items.add(new File([JSON.stringify({ time: 0, params: { grid: false } })], "sketch.json"))
+    input.files = files.files
+    input.dispatchEvent(new Event("change"))
+
+    await vi.waitFor(() => expect(box.checked).toBe(false))
+    expect(api().params.grid).toBe(false)
+    expect(input.value).toBe("")
+    button("Undo").click()
+    await vi.waitFor(() => expect(box.checked).toBe(true))
   })
 })
 

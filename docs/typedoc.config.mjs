@@ -8,6 +8,7 @@ export default {
   plugin: ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],
   docsRoot: ".",
   readme: "none",
+  groupOrder: ["Functions", "Variables", "Classes", "Interfaces", "Type Aliases", "Namespaces"],
   router: "structure",
   treatWarningsAsErrors: true,
   disableSources: true,

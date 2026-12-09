@@ -1,5 +1,7 @@
 import { defineConfig } from "vitepress"
-import typedocSidebar from "../api/typedoc-sidebar.json"
+
+import typedocSidebar from "../api/typedoc-sidebar.json" with { type: "json" }
+import vueSidebar from "../api/vue/typedoc-sidebar.json" with { type: "json" }
 
 export default defineConfig({
   title: "canvascraft",
@@ -43,7 +45,10 @@ export default defineConfig({
           ],
         },
       ],
-      "/api/": [{ text: "API", link: "/api/", items: typedocSidebar }],
+      "/api/": [
+        { text: "Core", link: "/api/", items: typedocSidebar },
+        { text: "Vue", link: "/api/vue", items: vueSidebar },
+      ],
     },
     socialLinks: [{ icon: "github", link: "https://github.com/Vujovic/canvascraft" }],
   },

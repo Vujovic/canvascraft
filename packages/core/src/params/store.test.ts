@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+
 import { param } from "./params"
 import { createParamStore } from "./store"
 
@@ -63,6 +64,18 @@ describe("JSON", () => {
     const other = createParamStore(schema())
     other.fromJSON(saved.replace("{", '{"removed":1,'))
     expect(other.values).toEqual({ count: 30, on: true, at: [1, 2] })
+  })
+
+  it("takes the whole .json file saved next to an export", () => {
+    const params = createParamStore(schema())
+    params.fromJSON(JSON.stringify({ time: 1.5, params: { count: 30, on: false } }))
+    expect(params.values).toEqual({ count: 30, on: false, at: [0, 0] })
+  })
+
+  it("reads a param called params as a value, not as an export file", () => {
+    const params = createParamStore({ params: param.int(1) })
+    params.fromJSON({ params: 5 })
+    expect(params.values.params).toBe(5)
   })
 
   it("returns a copy, and rejects JSON that isn't an object", () => {

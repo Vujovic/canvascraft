@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="P extends ParamSchema = NoParams">
-import { computed, ref, watch, type CSSProperties } from "vue"
+import { computed, ref, useTemplateRef, watch } from "vue"
 
 import ExportRow from "./ExportRow.vue"
 import HotkeyList from "./HotkeyList.vue"
@@ -19,6 +19,7 @@ import PanelIcon from "./icons/IconPanel.vue"
 
 import type { SketchControls } from "../composables/use-sketch"
 import type { NoParams, ParamSchema, SelectParam } from "@canvascraft/core"
+import type { CSSProperties } from "vue"
 
 const {
   controls,
@@ -82,7 +83,21 @@ const set = (key: string, value: unknown) => {
   }
 }
 
+const fileInput = useTemplateRef<HTMLInputElement>("file")
+
+const open = async () => {
+  const file = fileInput.value?.files?.[0]
+  if (!fileInput.value || !file) return
+  fileInput.value.value = ""
+  try {
+    controls.loadParams(await file.text())
+  } catch (error) {
+    console.warn(error)
+  }
+}
+
 const tool: CSSProperties = { flex: "1 1 0", minWidth: 0, padding: "3px 4px", gap: "4px", fontSize: "12px" }
+const iconTool: CSSProperties = { flex: "none", padding: "3px 7px" }
 
 const box = computed<CSSProperties>(() => ({
   position: "absolute",
@@ -211,21 +226,23 @@ const box = computed<CSSProperties>(() => ({
           <div v-if="rows.length > 0" style="display: flex; gap: 4px">
             <button
               type="button"
+              aria-label="Undo"
+              title="Undo"
               :disabled="!controls.history.canUndo"
-              :style="{ ...button(!controls.history.canUndo), ...tool }"
+              :style="{ ...button(!controls.history.canUndo), ...iconTool }"
               @click="controls.history.undo()"
             >
               <PanelIcon name="undo" :size="13" />
-              Undo
             </button>
             <button
               type="button"
+              aria-label="Redo"
+              title="Redo"
               :disabled="!controls.history.canRedo"
-              :style="{ ...button(!controls.history.canRedo), ...tool }"
+              :style="{ ...button(!controls.history.canRedo), ...iconTool }"
               @click="controls.history.redo()"
             >
               <PanelIcon name="redo" :size="13" />
-              Redo
             </button>
             <button type="button" :style="{ ...button(), ...tool }" @click="controls.history.save()">
               <PanelIcon name="save" :size="13" />
@@ -244,6 +261,11 @@ const box = computed<CSSProperties>(() => ({
               <PanelIcon name="reset" :size="13" />
               Reset
             </button>
+            <button type="button" :style="{ ...button(), ...tool }" @click="fileInput?.click()">
+              <PanelIcon name="file" :size="13" />
+              Open
+            </button>
+            <input ref="file" type="file" accept=".json,application/json" hidden @change="open" />
           </div>
           <ExportRow :controls="controls" />
           <ThemeRow

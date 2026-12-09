@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "typedoc && vitepress dev",
-    "build": "typedoc && vitepress build"
+    "dev": "typedoc && typedoc --options typedoc.vue.config.mjs && vitepress dev",
+    "build": "typedoc && typedoc --options typedoc.vue.config.mjs && vitepress build"
   },
   "dependencies": {
     "@canvascraft/core": "workspace:*",

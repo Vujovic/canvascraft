@@ -46,12 +46,15 @@ export * from "./utils/math"
 export * from "./utils/easing"
 export * from "./utils/sampling"
 
+/** 2D vectors as `[x, y]` tuples: add, scale, rotate, normalize and more. Every function returns a new vector. */
 export * as vec2 from "./utils/vec2"
 export type { Vec2 } from "./utils/vec2"
 
+/** Paths and polygons as arrays of points: bounds, area, clipping, hatching, smoothing and resampling. */
 export * as geometry from "./utils/geometry"
 export type { Box, Path, Point } from "./utils/geometry"
 
+/** Colours as `[r, g, b, a]` tuples: parse, mix and adjust in OKLCH, then `toCss` for the canvas. */
 export * as color from "./utils/color"
 export type { ColorInput, Hsl, NamedColor, Oklch, Rgba } from "./utils/color"
 

@@ -1,5 +1,7 @@
 import { createEmitter } from "../sketch/events"
-import { coerceParam, defaultValues, type ParamSchema, type ParamValues } from "./params"
+import { coerceParam, defaultValues } from "./params"
+
+import type { ParamSchema, ParamValues } from "./params"
 
 /** Called after values change, with the keys that changed. */
 export type ParamListener<S extends ParamSchema> = (values: Readonly<ParamValues<S>>, changed: (keyof S)[]) => void
@@ -33,11 +35,13 @@ export interface ParamStore<S extends ParamSchema> {
    */
   toJSON: () => ParamValues<S>
   /**
-   * Sets values from saved JSON (a string or a parsed object). Keys the schema doesn't have are skipped, so files
-   * saved before a param was removed still load. Throws on a value that doesn't fit.
+   * Sets values from saved JSON (a string or a parsed object). Takes plain values, or a whole `.json` file saved next
+   * to an export, which holds `{ time, params }`. Keys the schema doesn't have are skipped, so files saved before a
+   * param was removed still load. Throws on a value that doesn't fit.
    *
    * @example
    * manager.params.fromJSON(localStorage.getItem("params") ?? "{}")
+   * manager.params.fromJSON(await file.text())
    */
   fromJSON: (json: string | Record<string, unknown>) => void
 }
@@ -53,8 +57,6 @@ export interface ParamStore<S extends ParamSchema> {
 export function createParamStore<S extends ParamSchema>(schema: S): ParamStore<S> {
   const values = defaultValues(schema)
   const changes = createEmitter<(keyof S)[]>()
-
-  // Changing values
 
   const apply = (next: Record<string, unknown>) => {
     const checked = Object.entries(next).map(([key, input]) => {
@@ -72,8 +74,6 @@ export function createParamStore<S extends ParamSchema>(schema: S): ParamStore<S
     if (changed.length > 0) changes.emit(changed)
   }
 
-  // Store
-
   return {
     schema,
     values,
@@ -87,10 +87,11 @@ export function createParamStore<S extends ParamSchema>(schema: S): ParamStore<S
     toJSON: () => structuredClone(values),
     fromJSON: (json) => {
       const parsed: unknown = typeof json === "string" ? JSON.parse(json) : json
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      if (!isObject(parsed)) {
         throw new Error("[canvascraft] Params JSON must be an object")
       }
-      const known = Object.entries(parsed).filter(([key]) => Object.hasOwn(schema, key))
+      const saved = isExportFile(parsed, schema) ? parsed.params : parsed
+      const known = Object.entries(saved).filter(([key]) => Object.hasOwn(schema, key))
       apply(Object.fromEntries(known))
     },
   }
@@ -98,3 +99,9 @@ export function createParamStore<S extends ParamSchema>(schema: S): ParamStore<S
 
 const isSame = (a: unknown, b: unknown) =>
   Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => x === b[i]) : a === b
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+const isExportFile = (parsed: object, schema: ParamSchema): parsed is { params: Record<string, unknown> } =>
+  !Object.hasOwn(schema, "params") && "params" in parsed && isObject(parsed.params)

@@ -157,11 +157,11 @@ recording of 1000 frames or more needs `%04d`.
 
 [See all settings](/api/SketchSettings)
 
-Saving the params means you can always make an image again. The `.json` holds the `time` and the `params`; load them
-back with:
+Saving the params means you can always make an image again. The `.json` holds the `time` and the `params`. Pass the
+whole file back to load the params:
 
 ```ts
-manager.params.fromJSON(saved.params)
+manager.params.fromJSON(await file.text())
 ```
 
 ## Change one export

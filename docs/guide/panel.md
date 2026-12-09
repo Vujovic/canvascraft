@@ -70,7 +70,7 @@ sketch, and you can undo it.
 Add `panel` to a `<Sketch>`:
 
 ```vue
-<Sketch :sketch="tiles" panel />
+<Sketch :sketch="tiles" panel/>
 ```
 
 The panel floats in the top-right corner and starts collapsed to a small **+** button, so it stays out of the way until
@@ -81,12 +81,12 @@ To change its options, leave out `panel` and put `SketchPanel` in the slot yours
 
 ```vue
 <Sketch :sketch="tiles" v-slot="controls">
-  <SketchPanel :controls="controls" title="Tiles" :collapsed="false" />
+  <SketchPanel :controls="controls" title="Tiles" :collapsed="false"/>
 </Sketch>
 ```
 
 | Prop        | Default      | What it does                                                          |
-| ----------- | ------------ | --------------------------------------------------------------------- |
+|-------------|--------------|-----------------------------------------------------------------------|
 | `title`     | `"Controls"` | The heading                                                           |
 | `theme`     | `"auto"`     | `"light"`, `"dark"`, or `"auto"` to follow the page's colour scheme   |
 | `collapsed` | `true`       | Start folded down to a small **+** button; click it to open the panel |
@@ -96,7 +96,7 @@ To change its options, leave out `panel` and put `SketchPanel` in the slot yours
 Each param gets the control that fits its kind, labelled with its `label` or, without one, its name:
 
 | Param                       | Control                                                                  |
-| --------------------------- | ------------------------------------------------------------------------ |
+|-----------------------------|--------------------------------------------------------------------------|
 | `param.number`, `param.int` | A slider and a number field; just the field without `min` and `max`      |
 | `param.boolean`             | A switch                                                                 |
 | `param.color`               | A colour swatch that opens a picker, and a text field for any CSS colour |
@@ -117,10 +117,11 @@ you're on. Dragging the timeline pauses the sketch.
 
 The **Settings** section below holds everything that isn't a param. Click its heading to fold it away.
 
-- **Undo** and **Redo** step through your changes.
+- The two arrows undo and redo your changes.
 - **Save** keeps the current values, and **Load** brings them back later. The saved copy stays after you close the
   tab.
 - **Reset** puts every param back to its starting value from the code.
+- **Open** loads the params from a `.json` file saved next to an export, so you can pick up where that image left off.
 - **Export frame** saves the current frame. Pick the format (PNG, JPEG, WebP or SVG) and the scale (1×, 2× or 4×) next
   to it.
 - **Export animation** records the whole loop, as a zip of frames or a GIF. Press it again to cancel.
@@ -136,7 +137,7 @@ The panel follows the page's light or dark mode. To change its colours for every
 properties on the panel or on any element around it:
 
 | Property            | What it colours                        |
-| ------------------- | -------------------------------------- |
+|---------------------|----------------------------------------|
 | `--cc-panel-bg`     | The background                         |
 | `--cc-panel-fg`     | The text                               |
 | `--cc-panel-muted`  | Secondary text, like the hotkeys       |
@@ -147,8 +148,8 @@ properties on the panel or on any element around it:
 
 ```css
 .my-sketch {
-  --cc-panel-accent: #e63946;
-  --cc-panel-font: 13px/1.6 "Inter", sans-serif;
+    --cc-panel-accent: #e63946;
+    --cc-panel-font: 13px/1.6 "Inter", sans-serif;
 }
 ```
 
@@ -156,6 +157,6 @@ Use `light-dark()` to give a property a different value in each mode:
 
 ```css
 .my-sketch {
-  --cc-panel-bg: light-dark(#fff8f0, #1d2d44);
+    --cc-panel-bg: light-dark(#fff8f0, #1d2d44);
 }
 ```

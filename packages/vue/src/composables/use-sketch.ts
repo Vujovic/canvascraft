@@ -81,6 +81,14 @@ export interface SketchControls<P extends ParamSchema = NoParams> {
    */
   resetParams(keys?: readonly (keyof P)[]): void
   /**
+   * Loads params from saved JSON, like `manager.params.fromJSON`: plain values, or a whole `.json` file saved next to
+   * an export. It's one undo step. Throws on a value that doesn't fit. Does nothing before the sketch has loaded.
+   *
+   * @example
+   * loadParams(await file.text())
+   */
+  loadParams(json: string | Record<string, unknown>): void
+  /**
    * Undo, redo, save and revert for the params, like `manager.history`. `begin` and `end` group changes into one undo
    * step, for example a whole slider drag. `canUndo`, `canRedo` and `saved` are reactive, so buttons can follow them.
    * Does nothing before the sketch has loaded.
@@ -341,6 +349,7 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
       }
     },
     resetParams: (keys) => manager.value?.params.reset(keys),
+    loadParams: (json) => manager.value?.params.fromJSON(json),
     history: {
       undo: () => manager.value?.history.undo(),
       redo: () => manager.value?.history.redo(),
