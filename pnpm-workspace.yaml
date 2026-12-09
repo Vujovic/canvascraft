@@ -4,3 +4,7 @@ packages:
   - docs
 allowBuilds:
   esbuild: true
+permissions:
+  tsdown:
+    skills: false
+trustPolicy: no-downgrade
