@@ -1,5 +1,16 @@
 # @canvascraft/vue
 
+## 0.3.0
+
+### Minor Changes
+
+- 3486126: <Sketch> emits error, and useSketch's error ref now also holds failed exports and recordings, from hotkeys and from controls like the toolbar.
+
+### Patch Changes
+
+- Updated dependencies [3486126]
+  - @canvascraft/core@0.7.0
+
 ## 0.2.2
 
 ### Patch Changes
