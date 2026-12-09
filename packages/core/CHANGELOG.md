@@ -1,5 +1,11 @@
 # @canvascraft/core
 
+## 0.5.0
+
+### Minor Changes
+
+- 56ec6b8: Add `props.pointer`: where the mouse, pen or finger is over the canvas, in sketch units, with `x`, `y`, `inside` and `down`. A still sketch whose render reads it redraws when the pointer moves.
+
 ## 0.4.2
 
 ### Patch Changes
