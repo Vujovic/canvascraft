@@ -28,6 +28,7 @@ export default defineConfig({
             { text: "Params", link: "/guide/params" },
             { text: "Export and recording", link: "/guide/export" },
             { text: "Helpers", link: "/guide/helpers" },
+            { text: "Triangles and cells", link: "/guide/meshes" },
           ],
         },
         {

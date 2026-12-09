@@ -47,6 +47,7 @@ The canvas fills its parent element and stays sharp on any screen. Press ⌘/Ctr
 | [Params](https://canvascraft.njegos.dev/guide/params)                   | Typed, checked values to tweak, and changing them live              |
 | [Export and recording](https://canvascraft.njegos.dev/guide/export)     | Saving frames, recording loops, hotkeys and turning them into video |
 | [Helpers](https://canvascraft.njegos.dev/guide/helpers)                 | Maths, easing, sampling, vectors, OKLCH colour and geometry         |
+| [Triangles and cells](https://canvascraft.njegos.dev/guide/meshes)      | Delaunay triangles, Voronoi cells and evening out points            |
 | [Print and units](https://canvascraft.njegos.dev/guide/print)           | Paper sizes, real units, resolution and bleed                       |
 | [WebGL](https://canvascraft.njegos.dev/guide/webgl)                     | `webgl` and `webgl2` contexts and shaders                           |
 

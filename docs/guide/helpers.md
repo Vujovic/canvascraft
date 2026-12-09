@@ -105,6 +105,9 @@ poissonDisk({ width, height, minDistance: 20, random: random.value }) // even, n
 
 Pass `random.value` from a seeded generator to `poissonDisk` to get the same points every time.
 
+To join points into triangles, split the canvas into cells around them, or spread them out more evenly, see
+[Triangles and cells](./meshes).
+
 ## Vectors
 
 Points are plain `[x, y]` arrays, and the `vec2` helpers work on them:

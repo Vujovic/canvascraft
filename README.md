@@ -47,7 +47,8 @@ await createSketch(document.querySelector("canvas")!, dots)
 - **Randomness:** seeded random, 1D to 4D noise, `loopNoise` for seamless loops, and forks.
 - **Params:** declare each value once with its range, and get it typed and checked. Changes survive a reload and can
   be undone, and in Vue a panel builds a control for each one.
-- **Helpers:** OKLCH colour, easing, geometry, vectors and sampling, with no other dependencies.
+- **Helpers:** OKLCH colour, easing, geometry, vectors, sampling, Delaunay triangles and Voronoi cells, with no other
+  dependencies.
 - **Typed:** `context: "webgl2"` gives you a `WebGL2RenderingContext`, and every export is documented.
 - **Print:** paper sizes, real units and bleed, when you need them.
 
