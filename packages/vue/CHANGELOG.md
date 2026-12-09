@@ -1,5 +1,11 @@
 # @canvascraft/vue
 
+## 0.4.1
+
+### Patch Changes
+
+- finish the panel's new control styles
+
 ## 0.4.0
 
 ### Minor Changes
