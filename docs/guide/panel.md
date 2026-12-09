@@ -70,7 +70,7 @@ sketch, and you can undo it.
 Add `panel` to a `<Sketch>`:
 
 ```vue
-<Sketch :sketch="tiles" panel/>
+<Sketch :sketch="tiles" panel />
 ```
 
 The panel floats in the top-right corner and starts collapsed to a small **+** button, so it stays out of the way until
@@ -86,7 +86,7 @@ To change its options, leave out `panel` and put `SketchPanel` in the slot yours
 ```
 
 | Prop        | Default      | What it does                                                          |
-|-------------|--------------|-----------------------------------------------------------------------|
+| ----------- | ------------ | --------------------------------------------------------------------- |
 | `title`     | `"Controls"` | The heading                                                           |
 | `theme`     | `"auto"`     | `"light"`, `"dark"`, or `"auto"` to follow the page's colour scheme   |
 | `collapsed` | `true`       | Start folded down to a small **+** button; click it to open the panel |
@@ -96,7 +96,7 @@ To change its options, leave out `panel` and put `SketchPanel` in the slot yours
 Each param gets the control that fits its kind, labelled with its `label` or, without one, its name:
 
 | Param                       | Control                                                                  |
-|-----------------------------|--------------------------------------------------------------------------|
+| --------------------------- | ------------------------------------------------------------------------ |
 | `param.number`, `param.int` | A slider and a number field; just the field without `min` and `max`      |
 | `param.boolean`             | A switch                                                                 |
 | `param.color`               | A colour swatch that opens a picker, and a text field for any CSS colour |
@@ -137,7 +137,7 @@ The panel follows the page's light or dark mode. To change its colours for every
 properties on the panel or on any element around it:
 
 | Property            | What it colours                        |
-|---------------------|----------------------------------------|
+| ------------------- | -------------------------------------- |
 | `--cc-panel-bg`     | The background                         |
 | `--cc-panel-fg`     | The text                               |
 | `--cc-panel-muted`  | Secondary text, like the hotkeys       |
@@ -148,8 +148,8 @@ properties on the panel or on any element around it:
 
 ```css
 .my-sketch {
-    --cc-panel-accent: #e63946;
-    --cc-panel-font: 13px/1.6 "Inter", sans-serif;
+  --cc-panel-accent: #e63946;
+  --cc-panel-font: 13px/1.6 "Inter", sans-serif;
 }
 ```
 
@@ -157,6 +157,6 @@ Use `light-dark()` to give a property a different value in each mode:
 
 ```css
 .my-sketch {
-    --cc-panel-bg: light-dark(#fff8f0, #1d2d44);
+  --cc-panel-bg: light-dark(#fff8f0, #1d2d44);
 }
 ```
