@@ -3,7 +3,6 @@ aside: false
 ---
 
 <script setup>
-import { SketchControls } from "@canvascraft/vue"
 import contours from "./contours"
 import easing from "./easing"
 import flow from "./flow"
@@ -14,9 +13,6 @@ import loop from "./loop"
 import palettes from "./palettes"
 import shader from "./shader"
 
-const panel =
-  "position: absolute; left: 12px; bottom: 12px; display: flex; gap: 16px; align-items: center; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.9); font-size: 14px; color: #264653"
-const button = "padding: 2px 10px; border: 1px solid #264653; border-radius: 6px"
 </script>
 
 # Examples
@@ -42,13 +38,11 @@ and still use everything on this page._
 ## Perfect loop
 
 Wobbly rings that loop forever without a jump. `random.loopNoise` walks in a circle through noise as `playhead` goes
-from 0 to 1, so the last frame leads straight back into the first. Press Record to save the 4-second loop.
+from 0 to 1, so the last frame leads straight back into the first. Press Record in the panel to save the 4-second loop.
 
 <div style="height: 480px">
   <ClientOnly>
-    <Sketch :sketch="loop" v-slot="controls">
-      <SketchControls :controls="controls" />
-    </Sketch>
+    <Sketch :sketch="loop" panel />
   </ClientOnly>
 </div>
 
@@ -115,18 +109,12 @@ canvas follows its parent's size and pixel ratio, and the sketch redraws on resi
 ## Flow field
 
 Hundreds of lines drifting along an invisible current. The sketch declares three params, a seed, a line count and a
-smoothing switch, and the controls below change them live. Each change redraws the sketch with the new values,
-already typed and checked. Turn off **Smooth** to see the raw paths before `geometry.chaikin` rounds them.
+smoothing switch, and the panel builds a control for each one. Each change redraws the sketch with the new values,
+already typed and checked. Turn off **smooth** to see the raw paths before `geometry.chaikin` rounds them.
 
 <div style="height: 480px">
   <ClientOnly>
-    <Sketch :sketch="flow" v-slot="{ params, setParams }">
-      <div :style="panel">
-        <label>Lines <input type="range" min="50" max="800" :value="params.lines" @input="setParams({ lines: Number($event.target.value) })" /></label>
-        <label><input type="checkbox" :checked="params.smooth" @change="setParams({ smooth: $event.target.checked })" /> Smooth</label>
-        <button :style="button" @click="setParams({ seed: params.seed + 1 })">New seed</button>
-      </div>
-    </Sketch>
+    <Sketch :sketch="flow" panel />
   </ClientOnly>
 </div>
 
@@ -146,8 +134,9 @@ looks drawn by hand. It doesn't move the start or the end.
 lines are slightly see-through, so crossings look denser.
 
 **Where canvascraft helped.** The three params are declared once, with their ranges, and arrive in render typed and
-checked: `params.lines` is a whole number between 50 and 800, whatever the slider sends. `setParams` redraws the sketch
-by itself. Seeded noise comes from the same `random` as everything else, and smoothing is one call to `chaikin`.
+checked: `params.lines` is a whole number between 50 and 800, whatever the slider sends. The panel comes from the
+params too, with no UI code. Seeded noise comes from the same `random` as everything else, and smoothing is one call to
+`chaikin`.
 
 :::
 
@@ -157,7 +146,7 @@ by itself. Seeded noise comes from the same `random` as everything else, and smo
 
 Overlapping shapes filled with fine lines, cut to a circle, ready for a pen plotter. The sketch draws on an A4 page in
 millimetres, so the 80 mm circle and the 0.3 mm pen are real sizes on paper. `geometry.hatchPolygon` fills each shape
-with lines and `geometry.clipPolylinesToCircle` cuts them to the circle. Press ⌘/Ctrl+S on it for a 300 DPI PNG.
+with lines and `geometry.clipPolylinesToCircle` cuts them to the circle. Press ⌘/Ctrl+E on it for a 300 DPI PNG.
 
 <div style="height: 560px">
   <ClientOnly>
@@ -193,16 +182,11 @@ geometry, and here each is one call.
 Two colours, blended two ways. The top strip mixes their red, green and blue numbers, and goes dark and muddy in the
 middle. The second uses `color.gradient`, which blends in OKLab, so the lightness changes evenly the whole way. Below
 it, `color.scale` picks seven colours along the blend and `color.adjust` makes each one lighter and darker. Pick any
-two colours to try it.
+two colours in the panel to try it.
 
 <div style="height: 560px">
   <ClientOnly>
-    <Sketch :sketch="palettes" v-slot="{ params, setParams }">
-      <div :style="panel">
-        <label>From <input type="color" :value="params.from" @input="setParams({ from: $event.target.value })" /></label>
-        <label>To <input type="color" :value="params.to" @input="setParams({ to: $event.target.value })" /></label>
-      </div>
-    </Sketch>
+    <Sketch :sketch="palettes" panel />
   </ClientOnly>
 </div>
 
@@ -233,17 +217,11 @@ params that the pickers can change.
 
 Seven dots crossing at the same time, each with its own easing. Linear moves at one steady speed. The others start
 slow, end slow or both, and Back overshoots a little. The small graph beside each name is the curve itself. Switch
-between **in**, **out** and **inOut** to compare the three forms.
+**form** between in, out and inOut in the panel to compare the three forms.
 
 <div style="height: 480px">
   <ClientOnly>
-    <Sketch :sketch="easing" v-slot="{ params, setParams }">
-      <div :style="panel">
-        <label v-for="form in ['in', 'out', 'inOut']" :key="form">
-          <input type="radio" name="easing-form" :checked="params.form === form" @change="setParams({ form })" /> {{ form }}
-        </label>
-      </div>
-    </Sketch>
+    <Sketch :sketch="easing" panel />
   </ClientOnly>
 </div>
 
@@ -271,18 +249,13 @@ caught before the page even runs.
 
 ## Forked randomness
 
-A night sky over the mountains. Drag the **Stars** slider and the sky fills up, but the mountains stay put, because
-stars and mountains each draw from their own `random.fork`. Turn **Fork** off and try again: now they share one
+A night sky over the mountains. Drag the **stars** slider and the sky fills up, but the mountains stay put, because
+stars and mountains each draw from their own `random.fork`. Turn **fork** off and try again: now they share one
 sequence, so every extra star reshuffles the ridges.
 
 <div style="height: 480px">
   <ClientOnly>
-    <Sketch :sketch="forks" v-slot="{ params, setParams }">
-      <div :style="panel">
-        <label>Stars <input type="range" min="0" max="400" :value="params.stars" @input="setParams({ stars: Number($event.target.value) })" /></label>
-        <label><input type="checkbox" :checked="params.fork" @change="setParams({ fork: $event.target.checked })" /> Fork</label>
-      </div>
-    </Sketch>
+    <Sketch :sketch="forks" panel />
   </ClientOnly>
 </div>
 
@@ -314,18 +287,12 @@ switch are plain typed params.
 ## Shader
 
 Slow, swirling clouds drawn entirely on the GPU. The sketch uses a `webgl2` context, and its params feed straight into
-the shader: drag **Warp** to stir the clouds harder, or pick two new colours. It loops every 6 seconds, so Record saves
+the shader: drag **warp** to stir the clouds harder, or pick two new colours. It loops every 6 seconds, so Record saves
 a seamless clip.
 
 <div style="height: 480px">
   <ClientOnly>
-    <Sketch :sketch="shader" v-slot="{ params, setParams }">
-      <div :style="panel">
-        <label>Warp <input type="range" min="0" max="6" step="0.1" :value="params.warp" @input="setParams({ warp: Number($event.target.value) })" /></label>
-        <label>Deep <input type="color" :value="params.colorA" @input="setParams({ colorA: $event.target.value })" /></label>
-        <label>Light <input type="color" :value="params.colorB" @input="setParams({ colorB: $event.target.value })" /></label>
-      </div>
-    </Sketch>
+    <Sketch :sketch="shader" panel />
   </ClientOnly>
 </div>
 
@@ -353,7 +320,15 @@ just like in 2D. Export and Record work too, and the `unload` hook is where the 
 
 :::
 
+::: code-group
+
 <<< ./shader.ts
+
+<<< ./shader.frag.glsl
+
+<<< ./shader.vert.glsl
+
+:::
 
 ## Living terrain
 

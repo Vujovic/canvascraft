@@ -1,29 +1,24 @@
-import { defineComponent, h, ref, shallowRef } from "vue"
-import { describe, expect, it, vi } from "vitest"
+import { defineComponent, h, ref, shallowRef, watchEffect } from "vue"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { render } from "vitest-browser-vue"
 
 import { defineSketch, param } from "@canvascraft/core"
 import type { ContextType, ParamSchema, SketchFn, SketchSettings } from "@canvascraft/core"
-import type { SketchControls as Controls, SketchInput } from "./use-sketch"
+import type { SketchControls as Controls, SketchInput } from "../composables/use-sketch"
 
 import Sketch from "./Sketch.vue"
-import SketchControls from "./SketchControls.vue"
 
-const mount = async (sketch: SketchFn, settings: SketchSettings, withControls = false) => {
+const mount = async (sketch: SketchFn, settings: SketchSettings) => {
   const state = { sketch: shallowRef(sketch), settings: ref(settings), show: ref(true) }
   const App = defineComponent(
     () => () =>
       h("div", { style: "width: 400px; height: 300px" }, [
         state.show.value
-          ? h(
-              Sketch,
-              {
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it; ESLint can't see Sketch.vue's generic props
-                sketch: state.sketch.value as SketchFn<ContextType>,
-                settings: state.settings.value,
-              },
-              withControls ? { default: (controls: Controls) => h(SketchControls, { controls }) } : undefined,
-            )
+          ? h(Sketch, {
+              // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it; ESLint can't see Sketch.vue's generic props
+              sketch: state.sketch.value as SketchFn<ContextType>,
+              settings: state.settings.value,
+            })
           : null,
       ]),
   )
@@ -33,6 +28,8 @@ const mount = async (sketch: SketchFn, settings: SketchSettings, withControls = 
 }
 
 const fixed = { dimensions: [200, 100], pixelRatio: 1 } as const
+
+afterEach(() => sessionStorage.clear())
 
 it("redraws when a ref read during render changes", async () => {
   const count = ref(0)
@@ -64,14 +61,6 @@ it("reloads when the sketch changes and unloads on unmount", async () => {
   await vi.waitFor(() => expect(unloads).toEqual(["a"]))
   show.value = false
   await vi.waitFor(() => expect(unloads).toEqual(["a", "b"]))
-})
-
-it("controls toggle playback", async () => {
-  const { screen } = await mount(() => () => {}, { ...fixed, animate: true, duration: 2 }, true)
-
-  await expect.element(screen.getByRole("button", { name: "Pause" })).toBeVisible()
-  await screen.getByRole("button", { name: "Pause" }).click()
-  await expect.element(screen.getByRole("button", { name: "Play" })).toBeVisible()
 })
 
 it("applies a sketch swapped while the first one is still loading", async () => {
@@ -125,6 +114,7 @@ describe("params", () => {
   it("exposes reactive params that start from the defaults", async () => {
     const { api } = await mountDefinition(define())
     expect(api().params).toEqual({ size: 1, count: 3 })
+    expect(api().schema.size).toMatchObject({ kind: "number", value: 1, max: 10 })
   })
 
   it("setParams renders with the new value, and reload params run setup again", async () => {
@@ -152,6 +142,55 @@ describe("params", () => {
       sketch: () => () => {},
     }) as unknown as ReturnType<typeof define>
     await vi.waitFor(() => expect(api().params).toEqual({ size: 5, color: "red" }))
+    expect(Object.keys(api().schema)).toEqual(["size", "color"])
+    expect(api().schema).toMatchObject({ color: { kind: "color" } })
+  })
+
+  it("history groups changes into one undo step", async () => {
+    const { api } = await mountDefinition(define())
+    await vi.waitFor(() => expect(api().params.size).toBe(1))
+
+    api().history.begin()
+    api().setParams({ size: 4 })
+    api().setParams({ size: 5 })
+    api().history.end()
+    api().history.undo()
+    await vi.waitFor(() => expect(api().params.size).toBe(1))
+    api().history.redo()
+    await vi.waitFor(() => expect(api().params.size).toBe(5))
+  })
+
+  it("state.hotkeys shows the keys in use", async () => {
+    const { api } = await mountDefinition(
+      defineSketch({ ...define(), settings: { ...fixed, hotkeys: { togglePlay: "p", record: false } } }),
+    )
+    await vi.waitFor(() => expect(api().state.hotkeys).toMatchObject({ togglePlay: "p", record: false, undo: "mod+z" }))
+  })
+
+  it("history flags are reactive", async () => {
+    const { api } = await mountDefinition(define())
+    await vi.waitFor(() => expect(api().params.size).toBe(1))
+    const seen: string[] = []
+    const { canUndo, canRedo, saved } = api().history
+    expect([canUndo, canRedo, saved]).toEqual([false, false, false])
+    watchEffect(() => seen.push(`${api().history.canUndo} ${api().history.canRedo} ${api().history.saved}`))
+
+    api().setParams({ size: 2 })
+    await vi.waitFor(() => expect(seen.at(-1)).toBe("true false false"))
+    api().history.undo()
+    await vi.waitFor(() => expect(seen.at(-1)).toBe("false true false"))
+    api().history.save()
+    await vi.waitFor(() => expect(seen.at(-1)).toBe("false true true"))
+  })
+
+  it("starts from values kept from the last visit", async () => {
+    const first = await mountDefinition(define())
+    await vi.waitFor(() => expect(first.api().params.size).toBe(1))
+    first.api().setParams({ size: 7 })
+    document.body.replaceChildren()
+
+    const { api } = await mountDefinition(define())
+    await vi.waitFor(() => expect(api().params.size).toBe(7))
   })
 })
 
@@ -176,8 +215,35 @@ it("emits export errors from hotkeys and controls", async () => {
   await render(App)
   await new Promise((resolve) => setTimeout(resolve, 50))
 
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", code: "KeyS", ctrlKey: true }))
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", ctrlKey: true }))
   await vi.waitFor(() => expect(errors).toHaveLength(1))
   expect((errors[0] as Error).name).toBe("SvgExportError")
   vi.restoreAllMocks()
+})
+
+it("shows the panel only with the panel prop, next to slot content", async () => {
+  const sketch: SketchFn = () => () => {}
+  const mountWith = async (props: Record<string, unknown>, slot?: () => unknown) => {
+    const App = defineComponent(
+      () => () =>
+        h("div", { style: "width: 400px; height: 300px" }, [
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it; ESLint can't see Sketch.vue's generic props
+          h(Sketch, { sketch: sketch as SketchFn<ContextType>, ...props }, slot ? { default: slot } : undefined),
+        ]),
+    )
+    const screen = await render(App)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    return {
+      panel: screen.container.querySelector(".canvascraft-panel"),
+      mine: screen.container.querySelector(".mine"),
+    }
+  }
+
+  expect((await mountWith({})).panel).toBeNull()
+  document.body.replaceChildren()
+  expect((await mountWith({ panel: true })).panel).not.toBeNull()
+  document.body.replaceChildren()
+  const both = await mountWith({ panel: true }, () => h("span", { class: "mine" }, "mine"))
+  expect(both.panel).not.toBeNull()
+  expect(both.mine).not.toBeNull()
 })

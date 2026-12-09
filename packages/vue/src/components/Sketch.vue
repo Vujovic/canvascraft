@@ -1,18 +1,23 @@
 <script setup lang="ts" generic="T extends ContextType = '2d', P extends ParamSchema = NoParams">
 import type { ContextType, NoParams, ParamSchema, SketchManager, SketchSettingsFor } from "@canvascraft/core"
 import { computed, useTemplateRef, watch } from "vue"
-import { useSketch, type SketchControls, type SketchInput } from "./use-sketch"
+import { useSketch, type SketchControls, type SketchInput } from "../composables/use-sketch"
+
+import SketchPanel from "./SketchPanel.vue"
 
 const props = withDefaults(
   defineProps<{
     sketch: SketchInput<T, P>
     settings?: SketchSettingsFor<T>
     reactive?: boolean
+    /** Show a `<SketchPanel>` over the sketch, next to any slot content. Default: `false`. */
+    panel?: boolean
   }>(),
   {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it for the generic T
     settings: () => ({}) as SketchSettingsFor<T>,
     reactive: true,
+    panel: false,
   },
 )
 
@@ -64,6 +69,7 @@ defineExpose({ manager, error, ...controls })
     "
   >
     <canvas :key="contextKey" ref="canvas" style="display: block" />
+    <SketchPanel v-if="panel" :controls="controls" />
     <slot v-bind="controls" />
   </div>
 </template>

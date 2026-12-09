@@ -28,7 +28,7 @@ The preview always fits the screen. The export uses `pixelsPerInch`: an A4 page 
 2480 × 3508 pixel image, sharp enough to print.
 
 This poster is drawn in centimetres on a landscape A4 page, with a 2 cm margin and a 1.5 mm gap between tiles. Press
-⌘/Ctrl+S on it to download the
+⌘/Ctrl+E on it to export the
 full-resolution PNG.
 
 ```ts

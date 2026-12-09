@@ -1,3 +1,5 @@
+import { createParamHistory, type ParamHistory } from "../params/history"
+import { persistParams } from "../params/persist"
 import { createParamStore, type ParamStore } from "../params/store"
 import { createEmitter } from "./events"
 import { createExporter } from "./exporter"
@@ -13,6 +15,7 @@ import type { SketchState } from "./state"
 import type {
   ContextMap,
   ContextType,
+  ExportFrameOptions,
   RecordOptions,
   SketchFn,
   SketchProps,
@@ -38,6 +41,15 @@ export interface SketchManager<T extends ContextType = "2d", P extends ParamSche
    * manager.params.set({ count: 20 })
    */
   readonly params: ParamStore<P>
+  /**
+   * Undo, redo, save and revert for the params. The saved copy goes to `localStorage` unless `persistParams` is
+   * `false`.
+   *
+   * @example
+   * manager.params.set({ count: 20 })
+   * manager.history.undo()
+   */
+  readonly history: ParamHistory
   /** Starts the loop, from the start if it had ended. Does nothing while recording. */
   play(): void
   /** Stops the loop. */
@@ -55,12 +67,14 @@ export interface SketchManager<T extends ContextType = "2d", P extends ParamSche
    */
   update(settings: SketchSettings<T>, options?: UpdateOptions): void
   /**
-   * Renders one frame at export size and returns it. Downloads it unless `download` is `false`.
+   * Renders one frame at export size and returns it. Downloads it unless `download` is `false`. `encoding`,
+   * `encodingQuality` and `exportPixelRatio` change this export only.
    *
    * @example
    * const blob = await manager.exportFrame({ download: false })
+   * await manager.exportFrame({ encoding: "image/jpeg", exportPixelRatio: 2 })
    */
-  exportFrame(options?: { download?: boolean }): Promise<Blob>
+  exportFrame(options?: ExportFrameOptions): Promise<Blob>
   /**
    * Renders every frame of `duration` at `fps` into a zip of numbered images. Needs a `duration`.
    *
@@ -164,6 +178,13 @@ async function start<T extends ContextType, P extends ParamSchema>(
   if (!parent) throw new Error("[canvascraft] Canvas must be attached to the DOM")
 
   const params = createParamStore(schema)
+  const keys = Object.keys(schema)
+  const storageKey = `${initialSettings.name ?? "sketch"}:${keys.join(",")}`
+  const persist = initialSettings.persistParams !== false && keys.length > 0
+  const stopPersisting = persist ? persistParams(params, `canvascraft:params:${storageKey}`) : undefined
+  const history = createParamHistory(params, {
+    saveTo: persist ? { storage: localStorage, key: `canvascraft:saved:${storageKey}` } : undefined,
+  })
   const props = { canvas, context, settings: { ...initialSettings }, params: params.values } as SketchProps<T, P>
   const state: SketchState<T, P> = { canvas, context, parent, props, settings: props.settings, hooks: {} }
 
@@ -186,7 +207,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
   const loop = createLoop(state, { render, notify })
   const { play, pause, togglePlay, seek, setTime, requestRender } = loop
   const { exportFrame, record } = createExporter(state, { resize, render, setTime, play, pause })
-  const hotkeys = createHotkeys(state, { exportFrame, record, togglePlay, onError: reportError })
+  const hotkeys = createHotkeys(state, { exportFrame, record, togglePlay, history, onError: reportError })
 
   let current = sketch
   let loads = 0
@@ -248,6 +269,8 @@ async function start<T extends ContextType, P extends ParamSchema>(
     hotkeys.stop()
     pointer.stop()
     unsubscribeParams()
+    stopPersisting?.()
+    history.stop()
   }
 
   Object.assign(props, {
@@ -273,6 +296,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
   return {
     props,
     params,
+    history,
     play,
     pause,
     togglePlay,

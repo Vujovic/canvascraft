@@ -56,6 +56,7 @@ it("exports the public API", () => {
       "poissonDisk",
       "radToDeg",
       "randomSeed",
+      "resolveHotkeys",
       "smoothstep",
       "vec2",
       "wrap",

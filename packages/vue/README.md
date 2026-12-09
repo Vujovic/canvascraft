@@ -1,7 +1,7 @@
 # @canvascraft/vue
 
 Vue 3 components for [`@canvascraft/core`](https://www.npmjs.com/package/@canvascraft/core). Show a sketch with one
-component, add a toolbar with another, and let sketches redraw when your reactive state changes.
+component, add a panel to tweak its params, and let sketches redraw when your reactive state changes.
 
 **[Vue guide](https://canvascraft.njegos.dev/guide/vue)** · **[Documentation](https://canvascraft.njegos.dev)** ·
 **[Examples](https://canvascraft.njegos.dev/examples/)**
@@ -34,29 +34,28 @@ export default defineSketch({
 
 ```vue
 <script setup lang="ts">
-import { Sketch, SketchControls } from "@canvascraft/vue"
+import { Sketch } from "@canvascraft/vue"
 import orbit from "./sketches/orbit"
 </script>
 
 <template>
   <div style="height: 100vh">
-    <Sketch :sketch="orbit" v-slot="controls">
-      <SketchControls :controls />
-    </Sketch>
+    <Sketch :sketch="orbit" panel />
   </div>
 </template>
 ```
 
-`<Sketch>` fills its parent, so give the parent a height. `<SketchControls>` is an optional toolbar with play and
-pause, a timeline, and export and record buttons.
+`<Sketch>` fills its parent, so give the parent a height. `panel` adds a floating panel with a control for each param,
+undo, save and reset, play and pause, and export and record buttons.
 
 ## What's included
 
 - **`<Sketch>`** runs a sketch, reloads it when you pass a new one, and makes a fresh canvas when the context changes.
-- **`<SketchControls>`** is a ready-made toolbar. Or build your own from the controls in the slot.
+- **`<SketchPanel>`** is the panel on its own, for when you want to set its title, theme or start it open. Or build
+  your own UI from the controls in the slot.
 - **`useSketch`** drives a canvas you render yourself, for your own components.
 - **Reactive redraws:** a sketch that reads a `ref` or `reactive` value redraws when it changes.
-- **Params:** the slot gives you typed `params` and `setParams`, for your own inputs.
+- **Params:** the slot gives you typed `params`, `setParams`, `resetParams` and `history`, for your own inputs.
 
 The [Vue guide](https://canvascraft.njegos.dev/guide/vue) covers each of these with examples.
 

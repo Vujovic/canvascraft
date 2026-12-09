@@ -1,5 +1,10 @@
-export { default as Sketch } from "./Sketch.vue"
-export { default as SketchControls } from "./SketchControls.vue"
-export { useSketch } from "./use-sketch"
+export { default as Sketch } from "./components/Sketch.vue"
+export { default as SketchPanel } from "./components/SketchPanel.vue"
+export { useSketch } from "./composables/use-sketch"
 
-export type { SketchControls as SketchControlsApi, SketchInput, SketchState, UseSketchOptions } from "./use-sketch"
+export type {
+  SketchControls as SketchControlsApi,
+  SketchInput,
+  SketchState,
+  UseSketchOptions,
+} from "./composables/use-sketch"

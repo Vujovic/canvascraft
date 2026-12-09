@@ -15,7 +15,11 @@ const mount = (width = 400, height = 300) => {
   return canvas
 }
 
-afterEach(() => document.body.replaceChildren())
+afterEach(() => {
+  document.body.replaceChildren()
+  sessionStorage.clear()
+  localStorage.clear()
+})
 
 it("sizes the canvas from dimensions and renders on load", async () => {
   const canvas = mount()
@@ -24,6 +28,20 @@ it("sizes the canvas from dimensions and renders on load", async () => {
 
   expect([canvas.width, canvas.height]).toEqual([200, 100])
   expect(renders).toBeGreaterThanOrEqual(1)
+  manager.destroy()
+})
+
+it("changes format and size for one export only", async () => {
+  const manager = await createSketch(mount(), () => () => {}, { dimensions: [200, 100] })
+  const settings = manager.props.settings
+
+  const blob = await manager.exportFrame({ download: false, encoding: "image/jpeg", exportPixelRatio: 2 })
+  expect(blob.type).toBe("image/jpeg")
+  const bitmap = await createImageBitmap(blob)
+  expect([bitmap.width, bitmap.height]).toEqual([400, 200])
+
+  expect(manager.props.settings).toBe(settings)
+  expect((await manager.exportFrame({ download: false })).type).toBe("image/png")
   manager.destroy()
 })
 
@@ -104,6 +122,15 @@ describe("recording a GIF", () => {
     expect(await frameCount(gif)).toBe(5)
     expect(frames).toEqual([0, 1, 2, 3, 4, 0, 1, 2, 3, 4])
     expect([manager.props.recording, manager.props.time]).toEqual([false, 0.3])
+    manager.destroy()
+  })
+
+  it("records a GIF for one call when settings say zip", async () => {
+    const manager = await createSketch(mount(), () => () => {}, { ...anim, duration: 0.3 })
+    const gif = await manager.record({ download: false, recordFormat: "gif" })
+    expect(gif.type).toBe("image/gif")
+    expect(manager.props.settings.recordFormat).toBeUndefined()
+    expect((await manager.record({ download: false })).type).toBe("application/zip")
     manager.destroy()
   })
 
@@ -219,7 +246,7 @@ describe("exporting SVG", () => {
     const errors: unknown[] = []
     manager.onError((error) => errors.push(error))
 
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", code: "KeyS", ctrlKey: true }))
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", ctrlKey: true }))
     await vi.waitFor(() => expect(errors[0]).toBeInstanceOf(SvgExportError))
     expect(logged).toHaveBeenCalledWith(errors[0])
     manager.destroy()
@@ -415,5 +442,93 @@ describe("exporting params", () => {
     expect(names.map((name) => name.replace(/^.* - /, ""))).toEqual(["sketch.png", "sketch.json", "sketch.png"])
     click.mockRestore()
     manager.destroy()
+  })
+})
+
+describe("persisting params", () => {
+  const sketch = (seen: number[]) =>
+    defineSketch({
+      settings: { name: "persist" },
+      params: { count: param.int(3, { min: 1, max: 10 }) },
+      sketch: () => (props) => void seen.push(props.params.count),
+    })
+
+  it("starts the next sketch with the values the last one had", async () => {
+    const first = await createSketch(mount(), sketch([]))
+    first.params.set({ count: 7 })
+    first.destroy()
+
+    const seen: number[] = []
+    const second = await createSketch(mount(), sketch(seen))
+    expect(second.params.values.count).toBe(7)
+    expect(seen[0]).toBe(7)
+    second.destroy()
+  })
+
+  it("keeps nothing when persistParams is false", async () => {
+    const definition = sketch([])
+    const off = { ...definition, settings: { ...definition.settings, persistParams: false } }
+    const first = await createSketch(mount(), off)
+    first.params.set({ count: 7 })
+    first.destroy()
+
+    const second = await createSketch(mount(), off)
+    expect(second.params.values.count).toBe(3)
+    expect(sessionStorage.length).toBe(0)
+    second.destroy()
+  })
+})
+
+describe("params history", () => {
+  const definition = defineSketch({
+    settings: { name: "history" },
+    params: { count: param.int(3) },
+    sketch: () => () => {},
+  })
+
+  it("undoes param changes and renders them", async () => {
+    let renders = 0
+    const manager = await createSketch(mount(), { ...definition, sketch: () => () => void renders++ })
+    manager.params.set({ count: 5 })
+    const before = renders
+    manager.history.undo()
+    expect(manager.params.values.count).toBe(3)
+    await vi.waitFor(() => expect(renders).toBeGreaterThan(before))
+    manager.destroy()
+  })
+
+  it("hotkeys save, undo, redo and revert", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const manager = await createSketch(mount(), definition)
+    const press = (key: string, init: KeyboardEventInit = {}) =>
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key, code: `Key${key.toUpperCase()}`, ctrlKey: true, ...init }),
+      )
+
+    manager.params.set({ count: 5 })
+    press("s")
+    manager.params.set({ count: 6 })
+    press("z")
+    expect(manager.params.values.count).toBe(5)
+    press("z", { shiftKey: true })
+    expect(manager.params.values.count).toBe(6)
+    press("z", { altKey: true })
+    expect(manager.params.values.count).toBe(5)
+    manager.destroy()
+    info.mockRestore()
+  })
+
+  it("keeps a saved copy for the next sketch with the same name", async () => {
+    const first = await createSketch(mount(), definition)
+    first.params.set({ count: 8 })
+    first.history.save()
+    first.destroy()
+    sessionStorage.clear()
+
+    const second = await createSketch(mount(), definition)
+    expect(second.params.values.count).toBe(3)
+    second.history.revert()
+    expect(second.params.values.count).toBe(8)
+    second.destroy()
   })
 })

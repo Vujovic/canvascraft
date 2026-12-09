@@ -6,12 +6,12 @@ import { createSvgRecorder, redirectContext, SvgExportError } from "./svg"
 
 import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
-import type { ContextType, RecordOptions } from "./types"
+import type { ContextType, ExportFrameOptions, ExportOverrides, RecordOptions } from "./types"
 
 /** Saves single frames and records whole animations. */
 export interface Exporter {
   /** Renders one frame at export size and returns it as an image. Downloads it unless `download` is `false`. */
-  exportFrame: (options?: { download?: boolean }) => Promise<Blob>
+  exportFrame: (options?: ExportFrameOptions) => Promise<Blob>
   /**
    * Renders every frame of the animation and returns them as a zip or a GIF, as `recordFormat` says. Downloads it unless
    * `download` is `false`.
@@ -61,7 +61,30 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
     return new Blob([recorder.toSvg()], { type: "image/svg+xml" })
   }
 
-  const exportFrame = async ({ download = true } = {}) => {
+  const withOverrides = async <R>(
+    overrides: ExportOverrides & Pick<RecordOptions, "recordFormat">,
+    run: () => Promise<R>,
+  ) => {
+    const own = state.settings
+    const defined = Object.entries(overrides).filter(([, value]) => value !== undefined)
+    if (defined.length === 0) return run()
+    const merged = { ...own, ...Object.fromEntries(defined) }
+    state.settings = merged
+    props.settings = merged
+    try {
+      return await run()
+    } finally {
+      if (state.settings === merged) {
+        state.settings = own
+        props.settings = own
+      }
+    }
+  }
+
+  const exportFrame = ({ download = true, encoding, encodingQuality, exportPixelRatio }: ExportFrameOptions = {}) =>
+    withOverrides({ encoding, encodingQuality, exportPixelRatio }, () => exportCurrent(download))
+
+  const exportCurrent = async (download: boolean) => {
     if (props.recording) throw new Error("[canvascraft] Cannot export while recording")
 
     const encoding = state.settings.encoding ?? "image/png"
@@ -156,7 +179,12 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
     return writer.finish()
   }
 
-  const record = async (options: RecordOptions = {}) => {
+  const record = (options: RecordOptions = {}) => {
+    const { encoding, encodingQuality, exportPixelRatio, recordFormat } = options
+    return withOverrides({ encoding, encodingQuality, exportPixelRatio, recordFormat }, () => recordCurrent(options))
+  }
+
+  const recordCurrent = async (options: RecordOptions) => {
     if (!Number.isFinite(props.totalFrames)) throw new Error("[canvascraft] record() needs a `duration`")
     if (props.recording) throw new Error("[canvascraft] Already recording")
 

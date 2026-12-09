@@ -35,7 +35,7 @@ const circles = defineSketch({
 await createSketch(document.querySelector("canvas")!, circles)
 ```
 
-The canvas fills its parent element and stays sharp on any screen. Press ⌘/Ctrl+S on it to save a PNG.
+The canvas fills its parent element and stays sharp on any screen. Press ⌘/Ctrl+E on it to export a PNG.
 
 ## Guides
 

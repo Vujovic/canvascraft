@@ -234,6 +234,12 @@ export interface SketchSettings<T extends ContextType = "2d"> {
    * inside a recording's zip. Only for sketches with params. Default: `true`.
    */
   exportParams?: boolean
+  /**
+   * Keep param values in `sessionStorage`, so a reload or hot reload starts where you left off, and keep the copy
+   * `manager.history.save()` makes in `localStorage`. Both are kept per `name` and param keys. Read once, when the
+   * sketch is created. Default: `true`.
+   */
+  persistParams?: boolean
   /** `false` turns keyboard shortcuts off; a `HotkeyMap` changes single ones. Default: `true`. */
   hotkeys?: boolean | HotkeyMap
 }
@@ -249,12 +255,15 @@ export type SketchSettingsFor<T extends ContextType = "2d"> = SketchSettings<T> 
   ("2d" extends T ? unknown : { context: T })
 
 /** The sketch actions that have a keyboard shortcut. */
-export type HotkeyAction = "exportFrame" | "record" | "cancelRecording" | "togglePlay"
+export type HotkeyAction =
+  "exportFrame" | "record" | "cancelRecording" | "togglePlay" | "saveState" | "revert" | "undo" | "redo"
 
 /**
  * Changes keyboard shortcuts. Each value is a key with optional modifiers joined by `+`, or `false` to turn it off.
  * Modifiers: `mod` (⌘ on Mac, Ctrl elsewhere), `ctrl`, `meta`, `alt`, `shift`. Keys left out keep their default:
- * `exportFrame: "mod+s"`, `record: "mod+shift+s"`, `cancelRecording: "escape"`, `togglePlay: "space"`.
+ * `exportFrame: "mod+e"`, `record: "mod+shift+e"`, `cancelRecording: "escape"`, `togglePlay: "space"`,
+ * `saveState: "mod+s"`, `revert: "mod+alt+z"`, `undo: "mod+z"`, `redo: "mod+shift+z"`. The last four only act on
+ * sketches with params.
  *
  * @example
  * createSketch(canvas, sketch, { hotkeys: { togglePlay: "p", record: false } })
@@ -270,13 +279,35 @@ export type HotkeyMap = Partial<Record<HotkeyAction, string | false>>
 export type RecordFormat = "zip" | "gif"
 
 /**
+ * Export settings that a single `exportFrame()` or `record()` call can change. The sketch's own settings stay as they
+ * are.
+ *
+ * @example
+ * await manager.exportFrame({ encoding: "image/jpeg", exportPixelRatio: 2 })
+ */
+export type ExportOverrides = Pick<SketchSettings, "encoding" | "encodingQuality" | "exportPixelRatio">
+
+/**
+ * Options for `manager.exportFrame()`.
+ *
+ * @example
+ * const blob = await manager.exportFrame({ download: false, encoding: "image/webp" })
+ */
+export interface ExportFrameOptions extends ExportOverrides {
+  /** Download the image. Default: `true`. */
+  download?: boolean
+}
+
+/**
  * Options for `manager.record()`.
  *
  * @example
  * const controller = new AbortController()
  * await manager.record({ onProgress: (p) => console.log(`${Math.round(p * 100)}%`), signal: controller.signal })
  */
-export interface RecordOptions {
+export interface RecordOptions extends ExportOverrides {
+  /** What to save, for this recording only. Default: `settings.recordFormat`. */
+  recordFormat?: RecordFormat
   /** Download the file when done. Default: `true`. */
   download?: boolean
   /** Called after each frame with the progress from 0 to 1. */

@@ -153,5 +153,5 @@ const pulse = defineSketch({
 
 ## Export
 
-Click the sketch, then press ⌘/Ctrl+S to download a PNG, or ⌘/Ctrl+Shift+S to record every frame of an animation into
+Click the sketch, then press ⌘/Ctrl+E to export a PNG, or ⌘/Ctrl+Shift+E to record every frame of an animation into
 a zip.

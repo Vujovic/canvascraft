@@ -41,7 +41,9 @@ const grid = defineSketch({
 
 ## Try it
 
-The sliders below change `count` and `size`, and the button picks a new `seed`. Every change redraws the sketch.
+This is the same sketch with `panel` turned on. canvascraft reads the params and builds a control for each one: a
+slider for `count` and `size`, and a field with a Random button for `seed`. Click the **+** to open it. Every change
+redraws the sketch.
 
 <script setup>
 import { createRandom, defineSketch, param } from "@canvascraft/core"
@@ -71,22 +73,16 @@ const grid = defineSketch({
     }
   },
 })
-
-const panel = "position: absolute; left: 12px; bottom: 12px; display: flex; gap: 16px; align-items: center; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.9); font-size: 14px; color: #264653"
-const button = "padding: 2px 10px; border: 1px solid #264653; border-radius: 6px"
 </script>
 
 <div style="height: 360px">
   <ClientOnly>
-    <Sketch :sketch="grid" v-slot="{ params, setParams }">
-      <div :style="panel">
-        <label>Count <input type="range" min="3" max="30" :value="params.count" @input="setParams({ count: Number($event.target.value) })" /></label>
-        <label>Size <input type="range" min="0.1" max="1" step="0.01" :value="params.size" @input="setParams({ size: Number($event.target.value) })" /></label>
-        <button :style="button" @click="setParams({ seed: params.seed + 1 })">New seed</button>
-      </div>
-    </Sketch>
+    <Sketch :sketch="grid" panel />
   </ClientOnly>
 </div>
+
+The panel also has undo, redo, save, reset and export buttons, and lists the hotkeys. The
+[Vue guide](./vue#params-panel) shows how to add it to your own pages.
 
 ## Kinds of params
 
@@ -130,3 +126,39 @@ count: param.int(12, { min: 3, max: 30, reload: true })
 ```
 
 Seeds reload by default, since setup usually builds from them.
+
+## Keep, undo and save
+
+Params survive a reload. When you change a value and reload the page, or your dev server hot reloads the sketch, it
+starts where you left off. If you change a param's starting value in the code, the new value wins. The values are kept
+per tab, and they're gone when you close it.
+
+Every change can be undone:
+
+```ts
+manager.params.set({ count: 20 })
+manager.history.undo() // back to 12
+manager.history.redo() // 20 again
+```
+
+To keep a set of values you like, save it, then revert to it after you've wandered off. A revert can be undone too,
+and the saved copy is still there after you close the tab:
+
+```ts
+manager.history.save()
+manager.params.set({ count: 5 })
+manager.history.revert() // back to the saved values
+```
+
+All four have hotkeys: ⌘/Ctrl+Z undoes, ⌘/Ctrl+Shift+Z redoes, ⌘/Ctrl+S saves and ⌘/Ctrl+Alt+Z reverts.
+
+Values are kept by the sketch's `name`, so give each sketch its own when you have several on a page. To keep nothing at
+all, set `persistParams: false`:
+
+```ts
+const grid = defineSketch({
+  settings: { name: "grid", persistParams: false },
+  params: { count: param.int(12, { min: 3, max: 30 }) },
+  sketch: () => () => {},
+})
+```

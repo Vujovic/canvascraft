@@ -1,9 +1,15 @@
 import {
   createSketch,
+  resolveHotkeys,
   type ContextType,
+  type ExportFrameOptions,
+  type HotkeyAction,
+  type ImageEncoding,
   type NoParams,
+  type ParamHistory,
   type ParamSchema,
   type ParamValues,
+  type RecordFormat,
   type RecordOptions,
   type SketchDefinition,
   type SketchFn,
@@ -42,6 +48,14 @@ export interface SketchState {
   canvasWidth: number
   canvasHeight: number
   animate: boolean
+  /** Image format for exports, from `settings.encoding`. */
+  encoding: ImageEncoding
+  /** Pixel ratio of exports, from `settings.exportPixelRatio`. */
+  exportPixelRatio: number
+  /** What `record()` saves, from `settings.recordFormat`. */
+  recordFormat: RecordFormat
+  /** The key each action really uses, after `settings.hotkeys`; `false` when it has none. */
+  hotkeys: Readonly<Record<HotkeyAction, string | false>>
 }
 
 /**
@@ -54,6 +68,14 @@ export interface SketchState {
 export interface SketchControls<P extends ParamSchema = NoParams> {
   /** Readonly, reactive sketch state. */
   state: Readonly<SketchState>
+  /**
+   * The params schema of the running sketch, reactive, so a panel can build one control per param. Empty for sketches
+   * without params.
+   *
+   * @example
+   * Object.entries(schema).map(([key, p]) => `${p.label ?? key}: ${p.kind}`)
+   */
+  schema: Readonly<P>
   /** Readonly, reactive param values. Change them with `setParams`. */
   params: Readonly<ParamValues<P>>
   /**
@@ -61,6 +83,28 @@ export interface SketchControls<P extends ParamSchema = NoParams> {
    * Throws on a value that doesn't fit, like the core store.
    */
   setParams(changes: Partial<ParamValues<P>>): void
+  /**
+   * Puts params back to their starting values from the code, all of them or only `keys`. It's one undo step, and the
+   * new values are kept like any change. Does nothing before the sketch has loaded.
+   *
+   * @example
+   * resetParams()
+   * resetParams(["count"])
+   */
+  resetParams(keys?: readonly (keyof P)[]): void
+  /**
+   * Undo, redo, save and revert for the params, like `manager.history`. `begin` and `end` group changes into one undo
+   * step, for example a whole slider drag. `canUndo`, `canRedo` and `saved` are reactive, so buttons can follow them.
+   * Does nothing before the sketch has loaded.
+   *
+   * @example
+   * history.begin()
+   * setParams({ size: 4 })
+   * setParams({ size: 5 })
+   * history.end()
+   * history.undo() // size is back to where the drag started
+   */
+  history: Pick<ParamHistory, "undo" | "redo" | "save" | "revert" | "begin" | "end" | "canUndo" | "canRedo" | "saved">
   /** Starts the loop. */
   play(): void
   /** Stops the loop. */
@@ -70,11 +114,22 @@ export interface SketchControls<P extends ParamSchema = NoParams> {
   /** Renders right away. */
   render(): void
   /** Saves one frame; rejects if the sketch hasn't loaded yet or the export fails (which also sets `error`). */
-  exportFrame(options?: { download?: boolean }): Promise<Blob>
+  exportFrame(options?: ExportFrameOptions): Promise<Blob>
   /** Records the loop; rejects if the sketch hasn't loaded yet or the recording fails (which also sets `error`). */
   record(options?: RecordOptions): Promise<Blob>
   /** Jumps to a time in seconds and renders. */
   seek(time: number): void
+}
+
+const hotkeysBySettings = new WeakMap<object, Record<HotkeyAction, string | false>>()
+
+const hotkeysOf = (settings: SketchProps<ContextType>["settings"]) => {
+  let hotkeys = hotkeysBySettings.get(settings)
+  if (!hotkeys) {
+    hotkeys = resolveHotkeys(settings.hotkeys)
+    hotkeysBySettings.set(settings, hotkeys)
+  }
+  return hotkeys
 }
 
 const pickState = <T extends ContextType>(p: SketchProps<T>): SketchState => ({
@@ -92,6 +147,10 @@ const pickState = <T extends ContextType>(p: SketchProps<T>): SketchState => ({
   canvasWidth: p.canvasWidth,
   canvasHeight: p.canvasHeight,
   animate: p.settings.animate ?? false,
+  encoding: p.settings.encoding ?? "image/png",
+  exportPixelRatio: p.settings.exportPixelRatio ?? 1,
+  recordFormat: p.settings.recordFormat ?? "zip",
+  hotkeys: hotkeysOf(p.settings),
 })
 
 const notReady = () => Promise.reject(new Error("[canvascraft] Sketch is not ready yet"))
@@ -132,7 +191,10 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
   const params = shallowReactive(
     Object.fromEntries(Object.entries(resolve().params).map(([key, p]) => [key, p.value])),
   ) as ParamValues<P>
+  const schema = shallowReactive({ ...resolve().params }) as P
+  const historyState = shallowReactive({ canUndo: false, canRedo: false, saved: false })
   const generation = ref(0)
+  let carried: Record<string, unknown> = {}
   const error = shallowRef<unknown>()
   const state = shallowReactive<SketchState>({
     time: 0,
@@ -149,6 +211,10 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
     canvasWidth: 0,
     canvasHeight: 0,
     animate: false,
+    encoding: "image/png",
+    exportPixelRatio: 1,
+    recordFormat: "zip",
+    hotkeys: resolveHotkeys(undefined),
   })
 
   const fail = (err: unknown) => {
@@ -166,6 +232,7 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
       let unsubscribe: (() => void) | undefined
       let unsubscribeParams: (() => void) | undefined
       let unsubscribeErrors: (() => void) | undefined
+      let unsubscribeHistory: (() => void) | undefined
       let runner: ReactiveEffectRunner | undefined
 
       const wrapRender =
@@ -182,6 +249,9 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
         unsubscribe?.()
         unsubscribeParams?.()
         unsubscribeErrors?.()
+        unsubscribeHistory?.()
+        Object.assign(historyState, { canUndo: false, canRedo: false, saved: false })
+        if (current) carried = current.params.toJSON()
         current?.destroy()
         if (manager.value === current) manager.value = undefined
       })
@@ -198,8 +268,15 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
           manager.value = created
           unsubscribe = created.subscribe((props) => Object.assign(state, pickState(props)))
           unsubscribeErrors = created.onError((err) => (error.value = err))
+          const syncHistory = () => {
+            const { canUndo, canRedo, saved } = created.history
+            Object.assign(historyState, { canUndo, canRedo, saved })
+          }
+          unsubscribeHistory = created.history.subscribe(syncHistory)
+          syncHistory()
 
-          const kept = Object.entries(params).filter(([key]) => key in created.params.schema)
+          const kept = Object.entries(carried).filter(([key]) => key in created.params.schema)
+          carried = {}
           for (const key of Object.keys(params)) delete (params as Record<string, unknown>)[key]
           try {
             created.params.set(Object.fromEntries(kept) as Partial<ParamValues<P>>)
@@ -207,6 +284,8 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
             console.warn(err)
           }
           Object.assign(params, created.params.values)
+          for (const key of Object.keys(schema)) delete (schema as Record<string, unknown>)[key]
+          Object.assign(schema, created.params.schema)
           unsubscribeParams = created.params.subscribe((values) => Object.assign(params, values))
 
           const latest = resolve()
@@ -264,10 +343,32 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
 
   const controls: SketchControls<P> = {
     state: readonly(state),
+    schema: readonly(schema) as Readonly<P>,
     params: readonly(params) as Readonly<ParamValues<P>>,
     setParams: (changes) => {
       if (manager.value) manager.value.params.set(changes)
-      else Object.assign(params, changes)
+      else {
+        Object.assign(params, changes)
+        Object.assign(carried, changes)
+      }
+    },
+    resetParams: (keys) => manager.value?.params.reset(keys),
+    history: {
+      undo: () => manager.value?.history.undo(),
+      redo: () => manager.value?.history.redo(),
+      save: () => manager.value?.history.save(),
+      revert: () => manager.value?.history.revert() ?? false,
+      begin: () => manager.value?.history.begin(),
+      end: () => manager.value?.history.end(),
+      get canUndo() {
+        return historyState.canUndo
+      },
+      get canRedo() {
+        return historyState.canRedo
+      },
+      get saved() {
+        return historyState.saved
+      },
     },
     play: () => manager.value?.play(),
     pause: () => manager.value?.pause(),

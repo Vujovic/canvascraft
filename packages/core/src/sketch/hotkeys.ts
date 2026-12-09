@@ -1,3 +1,4 @@
+import type { ParamHistory } from "../params/history"
 import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType, HotkeyAction, HotkeyMap, RecordOptions } from "./types"
@@ -19,13 +20,37 @@ const isTyping = (target: EventTarget | null) =>
   (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
 
 const defaults: Record<HotkeyAction, string> = {
-  exportFrame: "mod+s",
-  record: "mod+shift+s",
+  exportFrame: "mod+e",
+  record: "mod+shift+e",
   cancelRecording: "escape",
   togglePlay: "space",
+  saveState: "mod+s",
+  revert: "mod+alt+z",
+  undo: "mod+z",
+  redo: "mod+shift+z",
 }
 
 const modifiers = ["mod", "ctrl", "meta", "alt", "shift"]
+
+/**
+ * The keys each action really uses, after `settings.hotkeys` is applied to the defaults. `false` means the action has
+ * no key: turned off one by one, or all at once with `hotkeys: false`.
+ *
+ * @example
+ * resolveHotkeys({ togglePlay: "p" }).togglePlay // "p"
+ * resolveHotkeys(undefined).exportFrame // "mod+e"
+ */
+export function resolveHotkeys(hotkeys: boolean | HotkeyMap | undefined): Record<HotkeyAction, string | false> {
+  const resolved = { ...defaults } as Record<HotkeyAction, string | false>
+  if (hotkeys === false) {
+    for (const action of Object.keys(resolved) as HotkeyAction[]) resolved[action] = false
+  } else if (typeof hotkeys === "object") {
+    for (const [action, combo] of Object.entries(hotkeys)) {
+      if (combo !== undefined) resolved[action as HotkeyAction] = combo
+    }
+  }
+  return resolved
+}
 
 /**
  * Checks a key combination like `"mod+shift+s"` against a key event. Modifiers must match exactly, so `"mod+s"`
@@ -65,6 +90,8 @@ export interface HotkeyActions {
   exportFrame: () => Promise<Blob>
   record: (options?: RecordOptions) => Promise<Blob>
   togglePlay: () => void
+  /** Undo, redo, save and revert for the params. */
+  history: ParamHistory
   /** Receives what a hotkey's export or recording threw, except a cancelled recording. */
   onError: (error: unknown) => void
 }
@@ -75,7 +102,7 @@ export interface HotkeyActions {
  */
 export function createHotkeys<T extends ContextType, P extends ParamSchema>(
   state: SketchState<T, P>,
-  { exportFrame, record, togglePlay, onError }: HotkeyActions,
+  { exportFrame, record, togglePlay, history, onError }: HotkeyActions,
 ): Hotkeys {
   const { canvas, props } = state
   const id = {}
@@ -93,20 +120,30 @@ export function createHotkeys<T extends ContextType, P extends ParamSchema>(
       )
   }
 
+  const hasParams = () => Object.keys(props.params).length > 0
+
+  const saveState = () => {
+    history.save()
+    console.info("[canvascraft] Params saved (mod+alt+Z to revert)")
+  }
+
   const actions: Record<HotkeyAction, { when: () => boolean; run: () => void }> = {
     exportFrame: { when: () => true, run: () => void exportFrame().catch(onError) },
     record: { when: () => true, run: startRecording },
     cancelRecording: { when: () => props.recording, run: () => recordController?.abort() },
     togglePlay: { when: () => Boolean(state.settings.animate), run: togglePlay },
+    saveState: { when: hasParams, run: saveState },
+    revert: { when: hasParams, run: () => void history.revert() },
+    undo: { when: hasParams, run: history.undo },
+    redo: { when: hasParams, run: history.redo },
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
-    const { hotkeys } = state.settings
-    if (active.at(-1) !== id || hotkeys === false || isTyping(e.target)) return
+    if (active.at(-1) !== id || isTyping(e.target)) return
 
-    const overrides: HotkeyMap = typeof hotkeys === "object" ? hotkeys : {}
+    const keys = resolveHotkeys(state.settings.hotkeys)
     for (const action of Object.keys(actions) as HotkeyAction[]) {
-      const combo = overrides[action] ?? defaults[action]
+      const combo = keys[action]
       if (combo === false || !matchesHotkey(combo, e) || !actions[action].when()) continue
       e.preventDefault()
       actions[action].run()

@@ -2,7 +2,7 @@
 
 ## Save a frame
 
-Click a sketch and press **⌘/Ctrl+S** to download the current frame as a PNG. From code, call `exportFrame()` on the
+Click a sketch and press **⌘/Ctrl+E** to download the current frame as a PNG. From code, call `exportFrame()` on the
 manager:
 
 ```ts
@@ -17,15 +17,14 @@ is. A sketch that fills its parent exports at the parent's size.
 
 ## Record an animation
 
-Press **⌘/Ctrl+Shift+S** to record an animation, and **Esc** to cancel. Recording needs a `duration`. It renders
+Press **⌘/Ctrl+Shift+E** to record an animation, and **Esc** to cancel. Recording needs a `duration`. It renders
 every frame of one loop, one by one at exactly your `fps`, and downloads them as numbered PNGs in a zip: `000.png`,
 `001.png`, and so on.
 
-Try it with the toolbar at the bottom of this sketch: Record saves its 4-second loop.
+Try it with the panel on this sketch: Record saves its 4-second loop.
 
 <script setup>
 import { defineSketch, easeInOutCubic, pingPong } from "@canvascraft/core"
-import { SketchControls } from "@canvascraft/vue"
 
 const orbit = defineSketch({
   settings: { background: "#1d2d44", animate: true, duration: 4 },
@@ -54,9 +53,7 @@ const orbit = defineSketch({
 
 <div style="height: 400px">
   <ClientOnly>
-    <Sketch :sketch="orbit" v-slot="controls">
-      <SketchControls :controls="controls" />
-    </Sketch>
+    <Sketch :sketch="orbit" panel />
   </ClientOnly>
 </div>
 
@@ -91,7 +88,7 @@ A few things to know:
 
 ## Save as SVG
 
-Set `encoding: "image/svg+xml"` and ⌘/Ctrl+S saves the frame as an SVG instead of a PNG. You keep drawing with the
+Set `encoding: "image/svg+xml"` and ⌘/Ctrl+E saves the frame as an SVG instead of a PNG. You keep drawing with the
 normal canvas calls:
 
 ```ts
@@ -111,7 +108,7 @@ What makes it into the SVG:
 What can't, because SVG has no way to hold it: images (`drawImage`), pixel access (`getImageData`), conic gradients,
 patterns, clipping, shadows and filters. SVG export only works for 2D sketches.
 
-In an animation, ⌘/Ctrl+S saves the frame you're looking at, and recording saves a zip of numbered SVGs, one per frame.
+In an animation, ⌘/Ctrl+E saves the frame you're looking at, and recording saves a zip of numbered SVGs, one per frame.
 
 ### When something can't be saved
 
@@ -167,19 +164,40 @@ back with:
 manager.params.fromJSON(saved.params)
 ```
 
+## Change one export
+
+The settings above apply to every export. To change one export only, pass the same options to the call:
+
+```ts
+await manager.exportFrame({ encoding: "image/jpeg", encodingQuality: 0.9 })
+await manager.exportFrame({ exportPixelRatio: 4 })
+await manager.record({ recordFormat: "gif" })
+```
+
+`exportFrame()` takes `encoding`, `encodingQuality` and `exportPixelRatio`. `record()` takes those too, plus
+`recordFormat`. The sketch's settings stay as they were.
+
+The [panel](./vue#params-panel) uses these options. Next to Export, it has a picker for the format (PNG, JPEG, WebP or
+SVG) and the scale (1×, 2× or 4×). Next to Record, there's one for ZIP or GIF. They start at the sketch's settings and
+only change the panel's buttons; the hotkeys keep using the settings.
+
 ## Hotkeys
 
 | Action            | Default        |
 | ----------------- | -------------- |
-| `exportFrame`     | ⌘/Ctrl+S       |
-| `record`          | ⌘/Ctrl+Shift+S |
+| `exportFrame`     | ⌘/Ctrl+E       |
+| `record`          | ⌘/Ctrl+Shift+E |
 | `cancelRecording` | Esc            |
 | `togglePlay`      | Space          |
+| `saveState`       | ⌘/Ctrl+S       |
+| `revert`          | ⌘/Ctrl+Alt+Z   |
+| `undo`            | ⌘/Ctrl+Z       |
+| `redo`            | ⌘/Ctrl+Shift+Z |
 
 [See all hotkeys](/api/HotkeyMap)
 
-Only the sketch you used last reacts, and never while you're typing in a field. To change a key or turn one off, pass
-a map:
+The last four act on params, so only sketches with params use them. Only the sketch you used last reacts, and never
+while you're typing in a field. To change a key or turn one off, pass a map:
 
 ```ts
 createSketch(canvas, sketch, { hotkeys: { togglePlay: "p", record: false } })
