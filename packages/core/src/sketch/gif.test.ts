@@ -64,7 +64,7 @@ describe("createGifWriter", () => {
     const bytes = await write()
     expect(text(bytes.subarray(0, 6))).toBe("GIF89a")
     expect([...bytes.subarray(6, 10)]).toEqual([2, 0, 2, 0])
-    expect(bytes[10]! & 0x07).toBe(1) // 3 colours padded to 4
+    expect(bytes[10]! & 0x07).toBe(1)
     expect(bytes.at(-1)).toBe(0x3b)
   })
 

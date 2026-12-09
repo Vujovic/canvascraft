@@ -89,6 +89,52 @@ A few things to know:
 - Transparent areas come out black, so give the sketch a `background`.
 - With `loop: false` the GIF plays once instead of forever.
 
+## Save as SVG
+
+Set `encoding: "image/svg+xml"` and ⌘/Ctrl+S saves the frame as an SVG instead of a PNG. You keep drawing with the
+normal canvas calls:
+
+```ts
+createSketch(canvas, sketch, { dimensions: "A4", units: "mm", encoding: "image/svg+xml" })
+```
+
+The SVG has the sketch's real size, like `210mm × 297mm`, so a pen plotter, Inkscape or Illustrator draws it at the
+right scale. Lines stay sharp at any zoom.
+
+What makes it into the SVG:
+
+- Paths, arcs, ellipses, curves and rectangles, with every transform
+- Fill and stroke colours, line width, caps, joins, dashes and `globalAlpha`
+- Linear and radial gradients
+- Text, as real SVG text
+
+What can't, because SVG has no way to hold it: images (`drawImage`), pixel access (`getImageData`), conic gradients,
+patterns, clipping, shadows and filters. SVG export only works for 2D sketches.
+
+In an animation, ⌘/Ctrl+S saves the frame you're looking at, and recording saves a zip of numbered SVGs, one per frame.
+
+### When something can't be saved
+
+If the sketch uses something SVG can't hold, nothing is downloaded. `exportFrame()` rejects with an `SvgExportError`
+that lists what went wrong:
+
+```ts
+import { SvgExportError } from "@canvascraft/core"
+
+try {
+  await manager.exportFrame()
+} catch (error) {
+  if (error instanceof SvgExportError) console.log(error.unsupported) // [{ method: "drawImage", count: 3 }]
+}
+```
+
+Exports started with a hotkey can't reject to you, so they go to `manager.onError` instead. In Vue, listen with
+`<Sketch @error="...">`, or read the `error` ref from `useSketch`:
+
+```ts
+manager.onError((error) => showMessage(String(error)))
+```
+
 ## Make a video
 
 To turn the frames into a video, unzip them and run [ffmpeg](https://ffmpeg.org) in that folder:
@@ -106,7 +152,7 @@ recording of 1000 frames or more needs `%04d`.
 | ------------------ | ------------- | ------------------------------------------------------ |
 | `name`             | `"sketch"`    | The file name                                          |
 | `timestamp`        | `true`        | Puts the date and time in front of the file name       |
-| `encoding`         | `"image/png"` | Or `"image/jpeg"` or `"image/webp"`                    |
+| `encoding`         | `"image/png"` | Or `"image/jpeg"`, `"image/webp"` or `"image/svg+xml"` |
 | `encodingQuality`  | none          | Quality from 0 to 1, for JPEG and WebP                 |
 | `recordFormat`     | `"zip"`       | Or `"gif"` for one looping GIF                         |
 | `exportPixelRatio` | `1`           | Set to `2` to export at twice the size                 |

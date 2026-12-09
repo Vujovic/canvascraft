@@ -4,6 +4,7 @@ import { unzipSync } from "fflate"
 import { param } from "../params/params"
 import { createSketch } from "./create-sketch"
 import { defineSketch } from "./define"
+import { SvgExportError } from "./svg"
 
 const mount = (width = 400, height = 300) => {
   const parent = document.createElement("div")
@@ -75,7 +76,7 @@ it("records one frame per step and restores state", async () => {
   const entries = unzipSync(new Uint8Array(await zip.arrayBuffer()))
 
   expect(Object.keys(entries).sort()).toEqual(["0.png", "1.png", "2.png", "3.png", "4.png"])
-  expect(entries["4.png"]?.subarray(0, 4)).toEqual(new Uint8Array([137, 80, 78, 71])) // PNG signature
+  expect(entries["4.png"]?.subarray(0, 4)).toEqual(new Uint8Array([137, 80, 78, 71]))
   expect(frames).toEqual([0, 1, 2, 3, 4])
   expect([manager.props.recording, manager.props.time]).toEqual([false, 0.3])
   manager.destroy()
@@ -122,10 +123,120 @@ describe("recording a GIF", () => {
   })
 })
 
+describe("exporting SVG", () => {
+  const svg = { dimensions: [210, 297], units: "mm", encoding: "image/svg+xml", background: "white" } as const
+
+  it("records the frame in sketch units, with the background", async () => {
+    const manager = await createSketch(
+      mount(),
+      () =>
+        ({ context }) =>
+          context.fillRect(10, 20, 30, 40),
+      svg,
+    )
+    const file = await manager.exportFrame({ download: false })
+    const text = await file.text()
+
+    expect(file.type).toBe("image/svg+xml")
+    expect(text).toContain(`width="210mm" height="297mm" viewBox="0 0 210 297"`)
+    expect(text).toContain(`<path d="M0 0L210 0L210 297L0 297Z" fill="white"/>`)
+    expect(text).toContain(`<path d="M10 20L40 20L40 60L10 60Z" fill="#000000"/>`)
+    manager.destroy()
+  })
+
+  it("records a context kept from setup, then gives the canvas back", async () => {
+    const manager = await createSketch(
+      mount(),
+      ({ context }) =>
+        () =>
+          context.fillRect(1, 1, 2, 2),
+      svg,
+    )
+    expect(await (await manager.exportFrame({ download: false })).text()).toContain(`d="M1 1L3 1L3 3L1 3Z"`)
+    expect(Object.getOwnPropertyNames(manager.props.context)).toEqual([])
+    manager.destroy()
+  })
+
+  it("rejects with the unsupported calls, downloads nothing and restores the sketch", async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+    const image = new OffscreenCanvas(1, 1)
+    const manager = await createSketch(
+      mount(),
+      () =>
+        ({ context }) => {
+          context.drawImage(image, 0, 0)
+          context.fillText("hi", 5, 5)
+          context.drawImage(image, 0, 0)
+        },
+      svg,
+    )
+
+    const error = await manager.exportFrame().catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(SvgExportError)
+    expect((error as SvgExportError).unsupported).toEqual([{ method: "drawImage", count: 2 }])
+    expect((error as Error).message).toBe("[canvascraft] SVG export stopped: drawImage (2×) can't be drawn as SVG")
+    expect(click).not.toHaveBeenCalled()
+    expect(manager.props.exporting).toBe(false)
+    manager.destroy()
+    click.mockRestore()
+  })
+
+  it("records a zip of SVGs, naming the frame that fails", async () => {
+    const settings = { ...svg, ...anim, duration: 0.3 }
+    const manager = await createSketch(
+      mount(),
+      () =>
+        ({ context }) =>
+          context.fillRect(0, 0, 1, 1),
+      settings,
+    )
+    const entries = unzipSync(new Uint8Array(await (await manager.record({ download: false })).arrayBuffer()))
+    expect(Object.keys(entries).sort()).toEqual(["0.svg", "1.svg", "2.svg"])
+    manager.destroy()
+
+    const failing = await createSketch(
+      mount(),
+      () =>
+        ({ context, frame }) => {
+          if (frame === 2) context.clip()
+        },
+      settings,
+    )
+    const error = (await failing.record({ download: false }).catch((e: unknown) => e)) as SvgExportError
+    expect([error.frame, error.unsupported]).toEqual([2, [{ method: "clip", count: 1 }]])
+    failing.destroy()
+  })
+
+  it("sends a failed hotkey export to onError", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    const manager = await createSketch(
+      mount(),
+      () =>
+        ({ context }) =>
+          context.clip(),
+      svg,
+    )
+    const errors: unknown[] = []
+    manager.onError((error) => errors.push(error))
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", code: "KeyS", ctrlKey: true }))
+    await vi.waitFor(() => expect(errors[0]).toBeInstanceOf(SvgExportError))
+    expect(logged).toHaveBeenCalledWith(errors[0])
+    manager.destroy()
+    logged.mockRestore()
+  })
+
+  it("refuses SVG for WebGL sketches when they are created", async () => {
+    await expect(
+      createSketch(mount(), () => () => {}, { context: "webgl2", encoding: "image/svg+xml" }),
+    ).rejects.toThrow('SVG export needs a 2D context, this sketch uses "webgl2"')
+  })
+})
+
 it("requestRender batches calls into one render on the next frame", async () => {
   let renders = 0
   const manager = await createSketch(mount(), () => () => void renders++, { dimensions: [100, 100] })
-  await new Promise((r) => setTimeout(r, 50)) // lets the first ResizeObserver render happen
+  await new Promise((r) => setTimeout(r, 50))
   const before = renders
 
   manager.props.requestRender()

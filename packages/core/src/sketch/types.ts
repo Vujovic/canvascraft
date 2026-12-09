@@ -3,8 +3,6 @@ import type { PaperSize } from "../units/paper-sizes"
 import type { Unit } from "../units/units"
 import type { NoParams, ParamSchema, ParamValues } from "../params/params"
 
-// Contexts
-
 /** The rendering context for each `context` setting. */
 export interface ContextMap {
   "2d": CanvasRenderingContext2D
@@ -26,8 +24,6 @@ export interface AttributesMap {
  * defineSketch({ context: "webgl2" }, ({ context }) => () => {}) // context: WebGL2RenderingContext
  */
 export type ContextType = keyof ContextMap
-
-// Props
 
 /**
  * Where the pointer (mouse, pen or finger) is, in the sketch's `units`. Only the main pointer is tracked.
@@ -134,8 +130,6 @@ export interface SketchProps<T extends ContextType = "2d", P extends ParamSchema
   requestRender(): void
 }
 
-// Sketches
-
 /**
  * Draws one frame.
  *
@@ -180,8 +174,6 @@ export interface SketchHooks<T extends ContextType = "2d", P extends ParamSchema
 export type SketchFn<T extends ContextType = "2d", P extends ParamSchema = NoParams> = (
   props: SketchProps<T, P>,
 ) => RenderFn<T, P> | SketchHooks<T, P> | Promise<RenderFn<T, P> | SketchHooks<T, P>>
-
-// Settings
 
 /**
  * How a sketch is sized, animated and exported. Every setting is optional.
@@ -256,8 +248,6 @@ export interface SketchSettings<T extends ContextType = "2d"> {
 export type SketchSettingsFor<T extends ContextType = "2d"> = SketchSettings<T> &
   ("2d" extends T ? unknown : { context: T })
 
-// Hotkeys
-
 /** The sketch actions that have a keyboard shortcut. */
 export type HotkeyAction = "exportFrame" | "record" | "cancelRecording" | "togglePlay"
 
@@ -270,8 +260,6 @@ export type HotkeyAction = "exportFrame" | "record" | "cancelRecording" | "toggl
  * createSketch(canvas, sketch, { hotkeys: { togglePlay: "p", record: false } })
  */
 export type HotkeyMap = Partial<Record<HotkeyAction, string | false>>
-
-// Recording
 
 /**
  * The file `record()` saves. `"zip"` holds one image per frame in `encoding`; `"gif"` is one looping animated GIF.

@@ -2,9 +2,6 @@ import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType, HotkeyAction, HotkeyMap, RecordOptions } from "./types"
 
-// Active sketch
-// Shared by every sketch on the page: the last entry is the one that gets the keys.
-
 const active: object[] = []
 
 const deactivate = (id: object) => {
@@ -20,8 +17,6 @@ const activate = (id: object) => {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-
-// Key combinations
 
 const defaults: Record<HotkeyAction, string> = {
   exportFrame: "mod+s",
@@ -57,8 +52,6 @@ export function matchesHotkey(combo: string, event: KeyboardEvent): boolean {
   return event.key.toLowerCase() === key || code === key || code === `key${key}` || code === `digit${key}`
 }
 
-// Hotkeys
-
 /** Keyboard shortcuts for the sketch that was used last. */
 export interface Hotkeys {
   /** Listens for keys and makes this sketch the active one. */
@@ -72,6 +65,8 @@ export interface HotkeyActions {
   exportFrame: () => Promise<Blob>
   record: (options?: RecordOptions) => Promise<Blob>
   togglePlay: () => void
+  /** Receives what a hotkey's export or recording threw, except a cancelled recording. */
+  onError: (error: unknown) => void
 }
 
 /**
@@ -80,13 +75,11 @@ export interface HotkeyActions {
  */
 export function createHotkeys<T extends ContextType, P extends ParamSchema>(
   state: SketchState<T, P>,
-  { exportFrame, record, togglePlay }: HotkeyActions,
+  { exportFrame, record, togglePlay, onError }: HotkeyActions,
 ): Hotkeys {
   const { canvas, props } = state
   const id = {}
   let recordController: AbortController | undefined
-
-  // Actions
 
   const startRecording = () => {
     recordController = new AbortController()
@@ -96,18 +89,16 @@ export function createHotkeys<T extends ContextType, P extends ParamSchema>(
       .catch((err) =>
         err instanceof DOMException && err.name === "AbortError"
           ? console.info("[canvascraft] Recording cancelled")
-          : console.error(err),
+          : onError(err),
       )
   }
 
   const actions: Record<HotkeyAction, { when: () => boolean; run: () => void }> = {
-    exportFrame: { when: () => true, run: () => void exportFrame().catch(console.error) },
+    exportFrame: { when: () => true, run: () => void exportFrame().catch(onError) },
     record: { when: () => true, run: startRecording },
     cancelRecording: { when: () => props.recording, run: () => recordController?.abort() },
     togglePlay: { when: () => Boolean(state.settings.animate), run: togglePlay },
   }
-
-  // Keys
 
   const onKeyDown = (e: KeyboardEvent) => {
     const { hotkeys } = state.settings
@@ -124,8 +115,6 @@ export function createHotkeys<T extends ContextType, P extends ParamSchema>(
   }
 
   const onPointerDown = () => activate(id)
-
-  // Start and stop
 
   return {
     start: () => {

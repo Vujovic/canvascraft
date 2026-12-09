@@ -4,6 +4,7 @@ import * as core from "./index"
 it("exports the public API", () => {
   expect(Object.keys(core).sort()).toMatchInlineSnapshot(`
     [
+      "SvgExportError",
       "clamp",
       "color",
       "convert",

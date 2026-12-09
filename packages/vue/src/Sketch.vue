@@ -18,6 +18,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   ready: [manager: SketchManager<T, P>]
+  error: [error: unknown]
 }>()
 
 defineSlots<{
@@ -39,6 +40,10 @@ const { manager, error, ...controls } = useSketch<T, P>(
 
 watch(manager, (current) => {
   if (current) emit("ready", current)
+})
+
+watch(error, (current) => {
+  if (current !== undefined) emit("error", current)
 })
 
 defineExpose({ manager, error, ...controls })

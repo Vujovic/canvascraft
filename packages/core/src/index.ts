@@ -31,6 +31,9 @@ export type { PaperSize } from "./units/paper-sizes"
 
 export type { ImageEncoding } from "./sketch/export"
 
+export { SvgExportError } from "./sketch/svg"
+export type { UnsupportedCall } from "./sketch/svg"
+
 export { createRandom, randomSeed } from "./utils/random"
 export type { Random } from "./utils/random"
 

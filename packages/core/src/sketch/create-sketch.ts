@@ -81,6 +81,14 @@ export interface SketchManager<T extends ContextType = "2d", P extends ParamSche
   subscribe(listener: (props: SketchProps<T, P>) => void): () => void
   /** Jumps to `time` in seconds and renders. Does nothing while recording. */
   seek(time: number): void
+  /**
+   * Calls `listener` when an export or recording started by a hotkey fails, like an `SvgExportError`. Calls you make
+   * yourself reject instead. Returns an unsubscribe. The error is logged to the console either way.
+   *
+   * @example
+   * manager.onError((error) => showToast(error instanceof Error ? error.message : String(error)))
+   */
+  onError(listener: (error: unknown) => void): () => void
 }
 
 /** Options for `manager.update()`. */
@@ -143,14 +151,14 @@ async function start<T extends ContextType, P extends ParamSchema>(
   schema: P,
   options: CreateSketchOptions,
 ): Promise<SketchManager<T, P>> {
-  // Setup
-
   const contextType: ContextType = initialSettings.context ?? "2d"
   const context = canvas.getContext(contextType, initialSettings.attributes) as ContextMap[ContextType] | null
   if (!context)
     throw new Error(
       `[canvascraft] Could not get a "${contextType}" context (unsupported, or this canvas already has another type)`,
     )
+
+  checkEncoding(initialSettings, contextType)
 
   const parent = canvas.parentElement
   if (!parent) throw new Error("[canvascraft] Canvas must be attached to the DOM")
@@ -159,11 +167,13 @@ async function start<T extends ContextType, P extends ParamSchema>(
   const props = { canvas, context, settings: { ...initialSettings }, params: params.values } as SketchProps<T, P>
   const state: SketchState<T, P> = { canvas, context, parent, props, settings: props.settings, hooks: {} }
 
-  // Modules
-  // Each module gets the shared state plus the functions it needs from the others.
-
   const changes = createEmitter<SketchProps<T, P>>()
   const notify = () => changes.emit(props)
+  const errors = createEmitter<unknown>()
+  const reportError = (error: unknown) => {
+    console.error(error)
+    errors.emit(error)
+  }
 
   const pointer = createPointer(state, () => requestRender())
   const wrapRender = (draw: () => void) => pointer.track(() => (options.wrapRender ? options.wrapRender(draw) : draw()))
@@ -176,12 +186,8 @@ async function start<T extends ContextType, P extends ParamSchema>(
   const loop = createLoop(state, { render, notify })
   const { play, pause, togglePlay, seek, setTime, requestRender } = loop
   const { exportFrame, record } = createExporter(state, { resize, render, setTime, play, pause })
-  const hotkeys = createHotkeys(state, { exportFrame, record, togglePlay })
+  const hotkeys = createHotkeys(state, { exportFrame, record, togglePlay, onError: reportError })
 
-  // Manager
-
-  // `loads` counts calls, so when setup runs again before an earlier (async) setup finished, the older result is
-  // unloaded and dropped instead of replacing the newer one.
   let current = sketch
   let loads = 0
   const load = async (fn: SketchFn<T, P>) => {
@@ -211,6 +217,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
       throw new Error("[canvascraft] `context` cannot change on an existing canvas; create a new one")
     }
     if (props.recording) throw new Error("[canvascraft] Cannot update settings while recording")
+    checkEncoding(merged, contextType)
 
     const wasAnimated = state.settings.animate
     state.settings = merged
@@ -242,8 +249,6 @@ async function start<T extends ContextType, P extends ParamSchema>(
     pointer.stop()
     unsubscribeParams()
   }
-
-  // Start
 
   Object.assign(props, {
     play,
@@ -279,5 +284,12 @@ async function start<T extends ContextType, P extends ParamSchema>(
     destroy,
     subscribe,
     seek,
+    onError: errors.subscribe,
+  }
+}
+
+const checkEncoding = (settings: SketchSettings<ContextType>, contextType: ContextType) => {
+  if (settings.encoding === "image/svg+xml" && contextType !== "2d") {
+    throw new Error(`[canvascraft] SVG export needs a 2D context, this sketch uses "${contextType}"`)
   }
 }

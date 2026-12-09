@@ -111,7 +111,6 @@ describe("params", () => {
           h(
             Sketch,
             {
-              // h() can't infer Sketch.vue's generics (a Vue limitation), so the definition is widened here
               sketch: definitionRef.value as unknown as SketchInput<ContextType, ParamSchema>,
             },
             { default: (controls: Controls<typeof definition.params>) => void (api = controls) },
@@ -154,4 +153,31 @@ describe("params", () => {
     }) as unknown as ReturnType<typeof define>
     await vi.waitFor(() => expect(api().params).toEqual({ size: 5, color: "red" }))
   })
+})
+
+it("emits export errors from hotkeys and controls", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {})
+  const errors: unknown[] = []
+  const svgSketch: SketchFn =
+    () =>
+    ({ context }) =>
+      context.clip()
+  const App = defineComponent(
+    () => () =>
+      h("div", { style: "width: 400px; height: 300px" }, [
+        h(Sketch, {
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it; ESLint can't see Sketch.vue's generic props
+          sketch: svgSketch as SketchFn<ContextType>,
+          settings: { ...fixed, encoding: "image/svg+xml" } as const,
+          onError: (error: unknown) => errors.push(error),
+        }),
+      ]),
+  )
+  await render(App)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", code: "KeyS", ctrlKey: true }))
+  await vi.waitFor(() => expect(errors).toHaveLength(1))
+  expect((errors[0] as Error).name).toBe("SvgExportError")
+  vi.restoreAllMocks()
 })

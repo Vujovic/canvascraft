@@ -144,3 +144,9 @@ import { convert } from "@canvascraft/core"
 convert(21, "cm", "in") // 8.27
 convert(1, "cm", "px", 300) // 118.1 pixels at 300 pixels per inch
 ```
+
+## Pen plotters
+
+Plotters draw lines, not pixels, so save your sketch as an SVG with `encoding: "image/svg+xml"`. The file keeps your
+paper size and units. Plotters only follow strokes, so draw with `stroke()`, and turn any text into paths first
+(Inkscape: Path > Object to Path). See [Save as SVG](./export#save-as-svg).

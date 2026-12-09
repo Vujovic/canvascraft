@@ -1,6 +1,3 @@
-// Palette
-// GIF frames can only use 256 colours. One palette is built for the whole recording, so colours don't shimmer between frames.
-
 /** A GIF colour table and a way to turn pixels into indices into it. */
 export interface Palette {
   /** The colours as `r, g, b` triplets, at most 256 of them. */
@@ -17,12 +14,10 @@ export interface ColorHistogram {
   palette: (maxColors?: number) => Palette
 }
 
-// Colours are counted in 5 bits per channel: 32,768 boxes, small enough to keep and precise enough for 256 colours.
 const BINS = 1 << 15
 
 const keyOf = (r: number, g: number, b: number) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)
 
-// Channel 0, 1 or 2 (r, g, b) of a key, from 0 to 31.
 const channelOf = (key: number, channel: number) => (key >> (10 - channel * 5)) & 31
 
 interface Box {
@@ -61,8 +56,6 @@ export function createHistogram(): ColorHistogram {
   const palette = (maxColors = 256): Palette => {
     const keys: number[] = []
     for (let key = 0; key < BINS; key++) if (counts[key]) keys.push(key)
-
-    // Median cut: keep splitting the box with the most pixels times its widest side, at its median pixel.
 
     const measure = (start: number, end: number): Box => {
       const min = [31, 31, 31]
@@ -106,8 +99,6 @@ export function createHistogram(): ColorHistogram {
       boxes.splice(best, 1, measure(start, split), measure(split, end))
     }
 
-    // Each box becomes the average colour of its pixels, and every key in it points to that colour.
-
     const colors = new Uint8Array(boxes.length * 3)
     const lookup = new Int16Array(BINS).fill(-1)
     boxes.forEach((box, index) => {
@@ -119,8 +110,6 @@ export function createHistogram(): ColorHistogram {
       }
       for (let c = 0; c < 3; c++) colors[index * 3 + c] = Math.round(total[c]! / box.count)
     })
-
-    // Colours that were never sampled get the nearest palette colour, found once per key.
 
     const nearest = (r: number, g: number, b: number) => {
       let best = 0
@@ -150,8 +139,6 @@ export function createHistogram(): ColorHistogram {
 
   return { add, palette }
 }
-
-// Writer
 
 /** Options for `createGifWriter`. */
 export interface GifWriterOptions {
@@ -187,7 +174,6 @@ export function createGifWriter(
   const write = (...bytes: number[]) => parts.push(new Uint8Array(bytes))
   const u16 = (n: number) => [n & 0xff, (n >> 8) & 0xff]
 
-  // The colour table must hold a power of two colours (2 to 256): `bits` is that power.
   const bits = Math.max(1, Math.ceil(Math.log2(colors.length / 3)))
   const table = new Uint8Array(3 << bits)
   table.set(colors)
@@ -195,7 +181,6 @@ export function createGifWriter(
   write(...[..."GIF89a"].map((c) => c.charCodeAt(0)), ...u16(width), ...u16(height), 0xf0 | (bits - 1), 0, 0)
   parts.push(table)
 
-  // NETSCAPE2.0 extension: loop forever
   if (loop) write(0x21, 0xff, 0x0b, ...[..."NETSCAPE2.0"].map((c) => c.charCodeAt(0)), 3, 1, 0, 0, 0)
 
   let frame = 0
@@ -223,8 +208,6 @@ export function createGifWriter(
 
   return { addFrame, finish }
 }
-
-// LZW
 
 const MAX_CODES = 4096
 

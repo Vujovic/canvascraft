@@ -69,9 +69,9 @@ export interface SketchControls<P extends ParamSchema = NoParams> {
   togglePlay(): void
   /** Renders right away. */
   render(): void
-  /** Saves one frame; rejects if the sketch hasn't loaded yet. */
+  /** Saves one frame; rejects if the sketch hasn't loaded yet or the export fails (which also sets `error`). */
   exportFrame(options?: { download?: boolean }): Promise<Blob>
-  /** Records the loop to a zip; rejects if the sketch hasn't loaded yet. */
+  /** Records the loop; rejects if the sketch hasn't loaded yet or the recording fails (which also sets `error`). */
   record(options?: RecordOptions): Promise<Blob>
   /** Jumps to a time in seconds and renders. */
   seek(time: number): void
@@ -109,7 +109,8 @@ export type SketchInput<T extends ContextType = "2d", P extends ParamSchema = No
 /**
  * Runs a sketch on a canvas you render yourself. The sketch is created when the canvas mounts, reloaded when `sketch`
  * changes, updated when `settings` change, and destroyed on unmount. `sketch` can be a definition; then `settings`
- * are merged over the definition's own. Param values carry over when the sketch is recreated.
+ * are merged over the definition's own. Param values carry over when the sketch is recreated. `error` holds the last
+ * thing that went wrong: loading, settings, or an export from a hotkey or a control.
  *
  * @example
  * const canvas = useTemplateRef<HTMLCanvasElement>("canvas")
@@ -121,7 +122,6 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
   settings: MaybeRefOrGetter<SketchSettingsFor<T>> = {} as SketchSettingsFor<T>,
   options: UseSketchOptions = {},
 ) {
-  // Resolves the input into a sketch function, its settings and its params schema.
   const resolve = (input: SketchInput<T, P> = unref(sketch)): SketchDefinition<T, P> =>
     typeof input === "function"
       ? { sketch: input, settings: toValue(settings), params: {} as P }
@@ -129,11 +129,9 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
   const shapeOf = (schema: ParamSchema) => JSON.stringify(schema)
 
   const manager = shallowRef<SketchManager<T, P>>()
-  // Starts from the schema's defaults, so templates can read params before the sketch has loaded.
   const params = shallowReactive(
     Object.fromEntries(Object.entries(resolve().params).map(([key, p]) => [key, p.value])),
   ) as ParamValues<P>
-  // Bumped to recreate the sketch when the params schema changes, since a store can't change its schema.
   const generation = ref(0)
   const error = shallowRef<unknown>()
   const state = shallowReactive<SketchState>({
@@ -167,6 +165,7 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
       let current: SketchManager<T, P> | undefined
       let unsubscribe: (() => void) | undefined
       let unsubscribeParams: (() => void) | undefined
+      let unsubscribeErrors: (() => void) | undefined
       let runner: ReactiveEffectRunner | undefined
 
       const wrapRender =
@@ -182,6 +181,7 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
         if (runner) stop(runner)
         unsubscribe?.()
         unsubscribeParams?.()
+        unsubscribeErrors?.()
         current?.destroy()
         if (manager.value === current) manager.value = undefined
       })
@@ -197,8 +197,8 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
           current = created
           manager.value = created
           unsubscribe = created.subscribe((props) => Object.assign(state, pickState(props)))
+          unsubscribeErrors = created.onError((err) => (error.value = err))
 
-          // Values set before loading, or kept from the previous sketch, win over the defaults where they still fit.
           const kept = Object.entries(params).filter(([key]) => key in created.params.schema)
           for (const key of Object.keys(params)) delete (params as Record<string, unknown>)[key]
           try {
@@ -256,6 +256,12 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
     { deep: true },
   )
 
+  const report = (pending: Promise<Blob>) =>
+    pending.catch((err: unknown) => {
+      if (!(err instanceof DOMException && err.name === "AbortError")) error.value = err
+      throw err
+    })
+
   const controls: SketchControls<P> = {
     state: readonly(state),
     params: readonly(params) as Readonly<ParamValues<P>>,
@@ -267,8 +273,8 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
     pause: () => manager.value?.pause(),
     togglePlay: () => manager.value?.togglePlay(),
     render: () => manager.value?.render(),
-    exportFrame: (options) => manager.value?.exportFrame(options) ?? notReady(),
-    record: (options) => manager.value?.record(options) ?? notReady(),
+    exportFrame: (options) => report(manager.value?.exportFrame(options) ?? notReady()),
+    record: (options) => report(manager.value?.record(options) ?? notReady()),
     seek: (time) => manager.value?.seek(time),
   }
 

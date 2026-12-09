@@ -50,7 +50,6 @@ describe("createGifWriter", () => {
         expect([pixels[p * 4], pixels[p * 4 + 1], pixels[p * 4 + 2]]).toEqual([colors[c], colors[c + 1], colors[c + 2]])
       }
     })
-
     expect(decoded.map((f) => f.duration)).toEqual([30_000, 40_000])
   })
 })
