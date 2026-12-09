@@ -7,6 +7,7 @@ export default defineConfig({
   head: [["link", { rel: "icon", type: "image/svg+xml", href: "/logo.svg" }]],
   themeConfig: {
     logo: { light: "/logo-light.svg", dark: "/logo.svg" },
+    search: { provider: "local" },
     nav: [
       { text: "Guide", link: "/guide/getting-started" },
       { text: "Examples", link: "/examples/" },
