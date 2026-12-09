@@ -358,7 +358,7 @@ just like in 2D. Export and Record work too, and the `unload` hook is where the 
 ## Living terrain
 
 A topographic map you can shape. Move the pointer over it and a hill rises underneath, with the contour lines bending
-around it as you go. This one is just for fun: no new feature, only canvascraft's pieces put together.
+around it as you go.
 
 <div style="height: 560px">
   <ClientOnly>
@@ -382,10 +382,10 @@ evenly between the two corners. That one step turns a staircase into a smooth cu
 **Map style.** Every fourth line is drawn thicker, like the index lines on a real map. Colours run from deep purple at
 the lowest level to pale gold at the top, along a five-stop `color.gradient`.
 
-**Where canvascraft helped.** The sketch isn't animated, so it only draws when something changes: each pointer move
-calls `requestRender()` for one new frame. The setup function gets the `canvas` to listen on, and the `unload` hook
-removes the listeners again. Noise, the gradient and canvas sizing are built in, which left the sketch free for the fun
-part: about 40 lines of marching squares.
+**Where canvascraft helped.** `pointer` comes in the props, already in the sketch's own units, so the hill goes
+straight at `pointer.x` and `pointer.y`. The sketch isn't animated, yet it redraws on every move: because its render
+reads `pointer`, canvascraft draws a new frame whenever the pointer changes. Noise, the gradient and canvas sizing are
+built in too, which left the sketch free for the fun part: about 40 lines of marching squares.
 
 :::
 

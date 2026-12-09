@@ -38,14 +38,15 @@ sketch: async () => {
 
 Both functions get the same props. These are the ones you'll use most:
 
-| Prop                | What it is                                                 |
-| ------------------- | ---------------------------------------------------------- |
-| `context`           | The canvas 2D context to draw with                         |
-| `width`, `height`   | The size of the sketch                                     |
-| `time`, `deltaTime` | Seconds since the start, and since the last frame          |
-| `frame`             | The frame number                                           |
-| `playhead`          | Goes from 0 to 1 over each loop, when `duration` is set    |
-| `requestRender()`   | Draws again on the next frame, for sketches that are still |
+| Prop                | What it is                                                        |
+| ------------------- | ----------------------------------------------------------------- |
+| `context`           | The canvas 2D context to draw with                                |
+| `width`, `height`   | The size of the sketch                                            |
+| `time`, `deltaTime` | Seconds since the start, and since the last frame                 |
+| `frame`             | The frame number                                                  |
+| `playhead`          | Goes from 0 to 1 over each loop, when `duration` is set           |
+| `pointer`           | Where the pointer is, in sketch units: `x`, `y`, `inside`, `down` |
+| `requestRender()`   | Draws again on the next frame, for sketches that are still        |
 
 [See all props](/api/SketchProps)
 

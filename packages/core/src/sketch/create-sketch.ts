@@ -3,6 +3,7 @@ import { createEmitter } from "./events"
 import { createExporter } from "./exporter"
 import { createHotkeys } from "./hotkeys"
 import { createLoop } from "./loop"
+import { createPointer } from "./pointer"
 import { createRenderer } from "./renderer"
 import { createViewport } from "./viewport"
 
@@ -164,7 +165,10 @@ async function start<T extends ContextType, P extends ParamSchema>(
   const changes = createEmitter<SketchProps<T, P>>()
   const notify = () => changes.emit(props)
 
-  const { render } = createRenderer(state, { wrapRender: options.wrapRender, notify })
+  const pointer = createPointer(state, () => requestRender())
+  const wrapRender = (draw: () => void) => pointer.track(() => (options.wrapRender ? options.wrapRender(draw) : draw()))
+
+  const { render } = createRenderer(state, { wrapRender, notify })
   const viewport = createViewport(state, () => {
     if (!props.playing) render()
   })
@@ -235,6 +239,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
     state.hooks = {}
     viewport.stop()
     hotkeys.stop()
+    pointer.stop()
     unsubscribeParams()
   }
 
@@ -252,6 +257,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
   })
   resize()
   setTime(0)
+  pointer.start()
   await load(sketch)
 
   viewport.start()

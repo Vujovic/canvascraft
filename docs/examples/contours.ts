@@ -2,70 +2,49 @@ import { color, createRandom, defineSketch } from "@canvascraft/core"
 
 export default defineSketch({
   settings: { background: "#0d0f1f" },
-  sketch: (props) => {
-    const { canvas } = props
+  sketch: () => {
     const random = createRandom("terrain")
     const levels = 24
     const palette = ["#3a2e6e", "#7b3f8c", "#d1477a", "#f48c5f", "#ffe29a"]
 
-    // The pointer, from 0 to 1 across the canvas, or null when it's outside
-    let pointer: [number, number] | null = null
-    const onMove = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
-      pointer = [(event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height]
-      props.requestRender() // the sketch isn't animated, so ask for a new frame
-    }
-    const onLeave = () => {
-      pointer = null
-      props.requestRender()
-    }
-    canvas.addEventListener("pointermove", onMove)
-    canvas.addEventListener("pointerleave", onLeave)
+    // Reading `pointer` here makes the sketch redraw whenever the pointer moves
+    return ({ context, width, height, pointer }) => {
+      const size = Math.min(width, height)
+      const step = size / 90 // grid spacing
+      const cols = Math.ceil(width / step) + 1
+      const rows = Math.ceil(height / step) + 1
 
-    return {
-      render: ({ context, width, height }) => {
-        const size = Math.min(width, height)
-        const step = size / 90 // grid spacing
-        const cols = Math.ceil(width / step) + 1
-        const rows = Math.ceil(height / step) + 1
-        const hill = pointer && ([pointer[0] * width, pointer[1] * height] as const)
-
-        // Height of the terrain at every grid point, plus a hill under the pointer
-        const field: number[][] = []
-        for (let j = 0; j < rows; j++) {
-          const row: number[] = []
-          for (let i = 0; i < cols; i++) {
-            const x = i * step
-            const y = j * step
-            let h = random.noise2D(x / size, y / size, 1.3) * 0.6 + random.noise2D(x / size, y / size, 4) * 0.05
-            if (hill) h += 0.4 * Math.exp(-((x - hill[0]) ** 2 + (y - hill[1]) ** 2) / (size * 0.12) ** 2)
-            row.push(h)
-          }
-          field.push(row)
+      // Height of the terrain at every grid point, plus a hill under the pointer
+      const field: number[][] = []
+      for (let j = 0; j < rows; j++) {
+        const row: number[] = []
+        for (let i = 0; i < cols; i++) {
+          const x = i * step
+          const y = j * step
+          let h = random.noise2D(x / size, y / size, 1.3) * 0.6 + random.noise2D(x / size, y / size, 4) * 0.05
+          if (pointer.inside) h += 0.4 * Math.exp(-((x - pointer.x) ** 2 + (y - pointer.y) ** 2) / (size * 0.12) ** 2)
+          row.push(h)
         }
+        field.push(row)
+      }
 
-        context.lineCap = "round"
-        context.lineJoin = "round"
+      context.lineCap = "round"
+      context.lineJoin = "round"
 
-        for (let level = 0; level < levels; level++) {
-          const t = level / (levels - 1)
-          const threshold = -0.45 + t * 0.9
-          context.strokeStyle = color.toCss(color.gradient(palette, t))
-          context.lineWidth = size * (level % 4 === 0 ? 0.004 : 0.0017) // every fourth line bolder, like a real map
-          context.beginPath()
+      for (let level = 0; level < levels; level++) {
+        const t = level / (levels - 1)
+        const threshold = -0.45 + t * 0.9
+        context.strokeStyle = color.toCss(color.gradient(palette, t))
+        context.lineWidth = size * (level % 4 === 0 ? 0.004 : 0.0017) // every fourth line bolder, like a real map
+        context.beginPath()
 
-          for (let j = 0; j < rows - 1; j++) {
-            for (let i = 0; i < cols - 1; i++) {
-              contourCell(context, field, i, j, step, threshold)
-            }
+        for (let j = 0; j < rows - 1; j++) {
+          for (let i = 0; i < cols - 1; i++) {
+            contourCell(context, field, i, j, step, threshold)
           }
-          context.stroke()
         }
-      },
-      unload: () => {
-        canvas.removeEventListener("pointermove", onMove)
-        canvas.removeEventListener("pointerleave", onLeave)
-      },
+        context.stroke()
+      }
     }
   },
 })

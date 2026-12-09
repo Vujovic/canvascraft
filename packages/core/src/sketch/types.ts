@@ -30,6 +30,25 @@ export type ContextType = keyof ContextMap
 // Props
 
 /**
+ * Where the pointer (mouse, pen or finger) is, in the sketch's `units`. Only the main pointer is tracked.
+ *
+ * @example
+ * const render: RenderFn = ({ context, pointer }) => {
+ *   if (pointer.inside) context.fillRect(pointer.x - 5, pointer.y - 5, 10, 10)
+ * }
+ */
+export interface SketchPointer {
+  /** Distance from the left edge, in `units`, bleed included. Keeps its last value when the pointer leaves. */
+  x: number
+  /** Distance from the top edge, in `units`, bleed included. Keeps its last value when the pointer leaves. */
+  y: number
+  /** Whether the pointer is over the canvas. */
+  inside: boolean
+  /** Whether the main button is pressed, or a finger or pen touches the canvas. */
+  down: boolean
+}
+
+/**
  * What every hook receives. Sizes are in the sketch's `units`; the context is already scaled to them.
  *
  * @example
@@ -74,6 +93,9 @@ export interface SketchProps<T extends ContextType = "2d", P extends ParamSchema
   scaleX: number
   /** Real pixels per unit down. */
   scaleY: number
+
+  /** The pointer over the canvas. A still sketch whose render reads it redraws when it moves. */
+  pointer: Readonly<SketchPointer>
 
   /** Seconds since the start of the loop. */
   time: number
