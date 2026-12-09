@@ -1,6 +1,7 @@
 import { Zip, ZipPassThrough } from "fflate"
 
 import { canvasToBlob, downloadBlob, extensionFor, timestamp } from "./export"
+import { createGifWriter, createHistogram } from "./gif"
 
 import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
@@ -10,7 +11,10 @@ import type { ContextType, RecordOptions } from "./types"
 export interface Exporter {
   /** Renders one frame at export size and returns it as an image. Downloads it unless `download` is `false`. */
   exportFrame: (options?: { download?: boolean }) => Promise<Blob>
-  /** Renders every frame of the animation and returns them zipped. Downloads it unless `download` is `false`. */
+  /**
+   * Renders every frame of the animation and returns them as a zip or a GIF, as `recordFormat` says. Downloads it unless
+   * `download` is `false`.
+   */
   record: (options?: RecordOptions) => Promise<Blob>
 }
 
@@ -71,18 +75,74 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
 
   // Recording
 
-  const record = async ({ download = true, onProgress, signal }: RecordOptions = {}) => {
-    if (!Number.isFinite(props.totalFrames)) throw new Error("[canvascraft] record() needs a `duration`")
-    if (props.recording) throw new Error("[canvascraft] Already recording")
+  // Renders frame `i` at exactly `i / fps` seconds, so recordings are smooth however slow each frame is.
+  const renderFrame = (i: number, fps: number) => {
+    setTime(i / fps)
+    props.deltaTime = i === 0 ? 0 : 1 / fps
+    render()
+  }
 
+  const recordZip = async ({ onProgress, signal }: RecordOptions, sidecar?: Blob) => {
     const encoding = state.settings.encoding ?? "image/png"
     const ext = extensionFor(encoding)
     const total = props.totalFrames
     const digits = String(total - 1).length
     const encoder = createZipEncoder()
-    const sidecar = paramsFile()
     if (sidecar) await encoder.add("params.json", sidecar)
 
+    for (let i = 0; i < total; i++) {
+      signal?.throwIfAborted()
+      renderFrame(i, props.fps)
+      const blob = await canvasToBlob(canvas, encoding, state.settings.encodingQuality)
+      await encoder.add(`${String(i).padStart(digits, "0")}.${ext}`, blob)
+      onProgress?.((i + 1) / total)
+    }
+    return encoder.finish()
+  }
+
+  // Two passes over the same frames: the first samples colours for one shared palette, the second encodes.
+  const recordGif = async ({ onProgress, signal }: RecordOptions) => {
+    const fps = Math.min(props.fps, GIF_MAX_FPS)
+    const total = fps === props.fps ? props.totalFrames : Math.round(props.duration * fps)
+    if (fps < props.fps) {
+      console.info(`[canvascraft] GIFs play at most ${GIF_MAX_FPS} fps, so this one is recorded at ${fps}`)
+    }
+
+    // Reading through a 2D canvas works for every context, WebGL included.
+    const { width, height } = canvas
+    const reader = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true })!
+    const pixels = () => {
+      reader.clearRect(0, 0, width, height)
+      reader.drawImage(canvas, 0, 0)
+      return reader.getImageData(0, 0, width, height).data
+    }
+
+    const pass = async (step: (data: Uint8ClampedArray) => void, done: number) => {
+      for (let i = 0; i < total; i++) {
+        signal?.throwIfAborted()
+        renderFrame(i, fps)
+        step(pixels())
+        onProgress?.((done + i + 1) / (total * 2))
+        // Encoding never waits on the browser, so this lets it breathe (and hear Esc) between frames.
+        await new Promise((resolve) => setTimeout(resolve))
+      }
+    }
+
+    const histogram = createHistogram()
+    await pass((data) => histogram.add(data, 16), 0)
+
+    const { colors, map } = histogram.palette()
+    const writer = createGifWriter(width, height, colors, { delay: 1 / fps, loop: state.settings.loop !== false })
+    await pass((data) => writer.addFrame(map(data)), total)
+    return writer.finish()
+  }
+
+  const record = async (options: RecordOptions = {}) => {
+    if (!Number.isFinite(props.totalFrames)) throw new Error("[canvascraft] record() needs a `duration`")
+    if (props.recording) throw new Error("[canvascraft] Already recording")
+
+    const format = state.settings.recordFormat ?? "zip"
+    const sidecar = paramsFile()
     const wasPlaying = props.playing
     const savedTime = props.time
 
@@ -93,18 +153,9 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
     setTime(0)
     state.hooks.begin?.(props)
 
+    let file: Blob
     try {
-      for (let i = 0; i < total; i++) {
-        signal?.throwIfAborted()
-
-        setTime(i / props.fps)
-        props.deltaTime = i === 0 ? 0 : 1 / props.fps
-        render()
-
-        const blob = await canvasToBlob(canvas, encoding, state.settings.encodingQuality)
-        await encoder.add(`${String(i).padStart(digits, "0")}.${ext}`, blob)
-        onProgress?.((i + 1) / total)
-      }
+      file = format === "gif" ? await recordGif(options) : await recordZip(options, sidecar)
     } finally {
       state.hooks.end?.(props)
       props.recording = false
@@ -116,13 +167,20 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
       if (wasPlaying) play()
     }
 
-    const zip = await encoder.finish()
-    if (download) downloadBlob(zip, `${filename()}.zip`)
-    return zip
+    if (options.download !== false) {
+      const name = filename()
+      downloadBlob(file, `${name}.${format}`)
+      // A zip holds its params.json; a GIF gets one next to it, like a single frame.
+      if (format === "gif" && sidecar) downloadBlob(sidecar, `${name}.json`)
+    }
+    return file
   }
 
   return { exportFrame, record }
 }
+
+// GIFs only play up to 50 fps: browsers slow down anything faster.
+const GIF_MAX_FPS = 50
 
 // Encoders
 // An encoder turns recorded frames into one file. Only zip exists today; a video encoder can implement the same shape.

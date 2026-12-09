@@ -235,6 +235,8 @@ export interface SketchSettings<T extends ContextType = "2d"> {
   encoding?: ImageEncoding
   /** Quality from 0 to 1 for JPEG and WebP exports. */
   encodingQuality?: number
+  /** What `record()` saves: a zip of numbered frames, or one looping GIF. Default: `"zip"`. */
+  recordFormat?: RecordFormat
   /**
    * Save the params with every export, so it can be reproduced: a `.json` file next to a frame, and `params.json`
    * inside a recording's zip. Only for sketches with params. Default: `true`.
@@ -272,6 +274,14 @@ export type HotkeyMap = Partial<Record<HotkeyAction, string | false>>
 // Recording
 
 /**
+ * The file `record()` saves. `"zip"` holds one image per frame in `encoding`; `"gif"` is one looping animated GIF.
+ *
+ * @example
+ * defineSketch({ animate: true, duration: 3, fps: 30, recordFormat: "gif" }, () => () => {})
+ */
+export type RecordFormat = "zip" | "gif"
+
+/**
  * Options for `manager.record()`.
  *
  * @example
@@ -279,7 +289,7 @@ export type HotkeyMap = Partial<Record<HotkeyAction, string | false>>
  * await manager.record({ onProgress: (p) => console.log(`${Math.round(p * 100)}%`), signal: controller.signal })
  */
 export interface RecordOptions {
-  /** Download the zip when done. Default: `true`. */
+  /** Download the file when done. Default: `true`. */
   download?: boolean
   /** Called after each frame with the progress from 0 to 1. */
   onProgress?: (progress: number) => void

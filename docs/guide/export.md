@@ -71,6 +71,24 @@ await manager.record({
 })
 ```
 
+## Record a GIF
+
+Set `recordFormat: "gif"` and the same key saves one looping GIF instead of a zip:
+
+```ts
+createSketch(canvas, sketch, { animate: true, duration: 3, fps: 30, recordFormat: "gif" })
+```
+
+A GIF can only hold 256 colours, so recording renders the loop twice: once to pick the 256 colours that suit all its
+frames best, and once to save them. Flat colours stay exact; smooth gradients may show some banding.
+
+A few things to know:
+
+- GIFs play at most 50 fps, so a 60 fps sketch is saved at 50 fps. It still plays at the right speed.
+- GIFs get big fast. Keep them small, like 600 × 600 and a few seconds long.
+- Transparent areas come out black, so give the sketch a `background`.
+- With `loop: false` the GIF plays once instead of forever.
+
 ## Make a video
 
 To turn the frames into a video, unzip them and run [ffmpeg](https://ffmpeg.org) in that folder:
@@ -90,6 +108,7 @@ recording of 1000 frames or more needs `%04d`.
 | `timestamp`        | `true`        | Puts the date and time in front of the file name       |
 | `encoding`         | `"image/png"` | Or `"image/jpeg"` or `"image/webp"`                    |
 | `encodingQuality`  | none          | Quality from 0 to 1, for JPEG and WebP                 |
+| `recordFormat`     | `"zip"`       | Or `"gif"` for one looping GIF                         |
 | `exportPixelRatio` | `1`           | Set to `2` to export at twice the size                 |
 | `exportParams`     | `true`        | Saves the params as a `.json` file next to each export |
 
@@ -117,13 +136,7 @@ Only the sketch you used last reacts, and never while you're typing in a field. 
 a map:
 
 ```ts
-settings: {
-    hotkeys: {
-        togglePlay: "p", record
-    :
-        false
-    }
-}
+createSketch(canvas, sketch, { hotkeys: { togglePlay: "p", record: false } })
 ```
 
 `hotkeys: false` turns them all off.

@@ -81,6 +81,47 @@ it("records one frame per step and restores state", async () => {
   manager.destroy()
 })
 
+describe("recording a GIF", () => {
+  const frameCount = async (gif: Blob) => {
+    const decoder = new ImageDecoder({ data: gif.stream(), type: "image/gif" })
+    await decoder.tracks.ready
+    return decoder.tracks.selectedTrack!.frameCount
+  }
+
+  it("renders every frame twice (palette, then encoding) and restores state", async () => {
+    const frames: number[] = []
+    const manager = await createSketch(mount(), () => (p) => void (p.recording && frames.push(p.frame)), {
+      ...anim,
+      duration: 0.5,
+      recordFormat: "gif",
+    })
+    manager.seek(0.3)
+
+    const gif = await manager.record({ download: false })
+
+    expect(gif.type).toBe("image/gif")
+    expect(await frameCount(gif)).toBe(5)
+    expect(frames).toEqual([0, 1, 2, 3, 4, 0, 1, 2, 3, 4])
+    expect([manager.props.recording, manager.props.time]).toEqual([false, 0.3])
+    manager.destroy()
+  })
+
+  it("records at 50 fps when the sketch runs faster", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const manager = await createSketch(mount(), () => () => {}, {
+      ...anim,
+      fps: 60,
+      duration: 0.1,
+      recordFormat: "gif",
+    })
+
+    expect(await frameCount(await manager.record({ download: false }))).toBe(5)
+    expect(info).toHaveBeenCalledOnce()
+    manager.destroy()
+    info.mockRestore()
+  })
+})
+
 it("requestRender batches calls into one render on the next frame", async () => {
   let renders = 0
   const manager = await createSketch(mount(), () => () => void renders++, { dimensions: [100, 100] })

@@ -8,11 +8,7 @@ Set `dimensions` to a paper size and `units` to the unit you want to draw in. `w
 unit:
 
 ```ts
-settings: {
-    dimensions: "A4", units
-:
-    "cm"
-} // width is 21, height is 29.7
+createSketch(canvas, sketch, { dimensions: "A4", units: "cm" }) // width is 21, height is 29.7
 ```
 
 | Setting         | Options                                                                                                 |
@@ -133,13 +129,7 @@ Printers trim the paper after printing, and the cut is never perfect. Bleed is e
 which gets cut off, so the colour reaches the edge:
 
 ```ts
-settings: {
-    dimensions: "A4", units
-:
-    "mm", bleed
-:
-    3
-}
+createSketch(canvas, sketch, { dimensions: "A4", units: "mm", bleed: 3 })
 ```
 
 With bleed, `width` and `height` include it, and `trimWidth`, `trimHeight` and `bleed` tell you where the page is.
