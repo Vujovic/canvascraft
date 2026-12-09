@@ -1,5 +1,27 @@
 # @canvascraft/vue
 
+## 0.4.0
+
+### Minor Changes
+
+- Add a params panel.
+
+  - `<Sketch panel>` shows a floating panel next to any slot content. It builds a control for every param kind, and has
+    play and pause with a timeline, undo, redo, save, load and reset, export and record with format and scale pickers, a
+    theme and accent picker, and a list of the hotkeys. It starts collapsed to a small + button.
+  - `<SketchPanel :controls>` is the same panel for the slot, with `title`, `theme` and `collapsed` props. Its colours
+    follow the page's light or dark mode and can be changed with `--cc-panel-*` custom properties.
+  - The controls from the slot and `useSketch` gain `schema`, `history`, `resetParams()`, and `state.hotkeys`,
+    `state.encoding`, `state.exportPixelRatio` and `state.recordFormat`.
+  - Params restored after a reload are no longer overwritten with the defaults when the sketch first loads.
+
+  **Breaking:** `<SketchControls>` is removed. Use `<Sketch panel>`, or build your own controls from the slot.
+
+### Patch Changes
+
+- Updated dependencies
+  - @canvascraft/core@0.8.0
+
 ## 0.3.0
 
 ### Minor Changes

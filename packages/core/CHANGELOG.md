@@ -1,5 +1,24 @@
 # @canvascraft/core
 
+## 0.8.0
+
+### Minor Changes
+
+- Keep, undo and save params, and set export options per call.
+
+  - Params survive a reload: values are kept in `sessionStorage` per sketch `name`, and a changed default in the code
+    wins. `persistParams: false` turns it off.
+  - `manager.history` undoes and redoes param changes (`undo`, `redo`, `canUndo`, `canRedo`), groups changes into one step
+    with `begin` / `end`, and keeps a saved copy in `localStorage` with `save` / `revert`.
+  - `exportFrame()` and `record()` take `encoding`, `encodingQuality` and `exportPixelRatio` for one export, and
+    `record()` also takes `recordFormat`.
+  - `resolveHotkeys` and the `ParamHistory`, `ExportOverrides` and `ExportFrameOptions` types are exported.
+
+  **Breaking:** hotkeys moved. Export frame is now ⌘/Ctrl+E (was ⌘/Ctrl+S) and record is ⌘/Ctrl+Shift+E (was
+  ⌘/Ctrl+Shift+S). For sketches with params, ⌘/Ctrl+S saves, ⌘/Ctrl+Z undoes, ⌘/Ctrl+Shift+Z redoes and ⌘/Ctrl+Alt+Z
+  reverts to the saved values. `HotkeyAction` gains `saveState`, `undo`, `redo` and `revert`, so any of them can be
+  changed or turned off with `hotkeys`.
+
 ## 0.7.0
 
 ### Minor Changes
