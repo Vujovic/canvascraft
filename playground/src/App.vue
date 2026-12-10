@@ -18,6 +18,7 @@ const current = ref<(typeof names)[number]>("grid")
     >
       {{ name }}
     </button>
+    <a href="/plain.html">Plain JS</a>
   </nav>
 
   <main class="stage">
@@ -52,12 +53,17 @@ body,
   padding: 8px 12px;
 }
 
-.tabs button {
+.tabs button,
+.tabs a {
   padding: 4px 12px;
   border: 1px solid #555;
   border-radius: 6px;
   background: transparent;
   color: #ddd;
+  font:
+    13px system-ui,
+    sans-serif;
+  text-decoration: none;
   cursor: pointer;
 }
 

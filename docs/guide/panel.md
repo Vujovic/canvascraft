@@ -1,7 +1,8 @@
 # Params panel
 
 The params panel turns a sketch's [params](./params) into live controls. It reads the params you declared, builds a
-control for each one, and adds undo, save, export and playback around them. It comes with `@canvascraft/vue`.
+control for each one, and adds undo, save, export and playback around them. It's plain DOM in its own package,
+`@canvascraft/panel`, so it works in any page, and `@canvascraft/vue` has it built in.
 
 <script setup>
 import { createRandom, defineSketch, param } from "@canvascraft/core"
@@ -67,29 +68,54 @@ sketch, and you can undo it.
 
 ## Add it
 
-Add `panel` to a `<Sketch>`:
+### Plain JavaScript
+
+```sh
+pnpm add @canvascraft/core @canvascraft/panel
+```
+
+Pass the sketch's manager to `createPanel`:
+
+```ts
+import { createSketch } from "@canvascraft/core"
+import { createPanel } from "@canvascraft/panel"
+import tiles from "./tiles"
+
+const manager = await createSketch(document.querySelector("canvas")!, tiles)
+const panel = createPanel(manager, { title: "Tiles", collapsed: false })
+```
+
+The panel floats in the top-right corner of the canvas's parent and starts collapsed to a small **+** button, so it
+stays out of the way until you need it. It works for every sketch: without params it only shows playback and export.
+Call `panel.destroy()` to remove it.
+
+| Option      | Default             | What it does                                                          |
+| ----------- | ------------------- | --------------------------------------------------------------------- |
+| `title`     | `"Controls"`        | The heading                                                           |
+| `theme`     | `"auto"`            | `"light"`, `"dark"`, or `"auto"` to follow the page's colour scheme   |
+| `collapsed` | `true`              | Start folded down to a small **+** button; click it to open the panel |
+| `parent`    | The canvas's parent | The element the panel goes in                                         |
+| `onError`   | `console.error`     | Gets what an export or recording started from the panel threw         |
+
+The panel also has `collapse()` and `expand()`, and `collapsed` tells you which it is.
+
+### Vue
+
+`@canvascraft/vue` already includes the panel. Add `panel` to a `<Sketch>`:
 
 ```vue
 <Sketch :sketch="tiles" panel />
 ```
 
-The panel floats in the top-right corner and starts collapsed to a small **+** button, so it stays out of the way until
-you need it. It works for every sketch: without params it only shows playback, export and the hotkeys. Anything you put
-in the slot shows next to it.
-
-To change its options, leave out `panel` and put `SketchPanel` in the slot yourself:
+Anything you put in the slot shows next to it. To change its options, leave out `panel` and put `SketchPanel` in the
+slot yourself. It takes `title`, `theme` and `collapsed` like `createPanel`, and errors from its exports reach
+`<Sketch>`'s `@error`:
 
 ```vue
 <Sketch :sketch="tiles" v-slot="controls">
   <SketchPanel :controls="controls" title="Tiles" :collapsed="false"/>
 </Sketch>
 ```
-
-| Prop        | Default      | What it does                                                          |
-| ----------- | ------------ | --------------------------------------------------------------------- |
-| `title`     | `"Controls"` | The heading                                                           |
-| `theme`     | `"auto"`     | `"light"`, `"dark"`, or `"auto"` to follow the page's colour scheme   |
-| `collapsed` | `true`       | Start folded down to a small **+** button; click it to open the panel |
 
 ## Controls
 
@@ -126,7 +152,9 @@ The **Settings** section below holds everything that isn't a param. Click its he
   to it.
 - **Export animation** records the whole loop, as a zip of frames or a GIF. Press it again to cancel.
 - **Theme** switches the panel between auto, light and dark, and picks an accent colour. The panel remembers it.
-- **Keys** lists the hotkeys the sketch uses.
+
+The keyboard icon next to the title lists the hotkeys the sketch uses, and the **−** next to it folds the panel down
+to its **+** button.
 
 The format and scale pickers only change the panel's buttons. The hotkeys keep using the sketch's
 [export settings](./export#export-settings).

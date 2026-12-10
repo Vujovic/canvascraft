@@ -15,9 +15,24 @@ const activate = (id: object) => {
   active.push(id)
 }
 
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+const nonTextInputs = ["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"]
+
+const isTextEntry = (element: HTMLElement) =>
+  element.isContentEditable ||
+  element instanceof HTMLTextAreaElement ||
+  (element instanceof HTMLInputElement && !nonTextInputs.includes(element.type))
+
+const isControl = (element: HTMLElement) =>
+  element instanceof HTMLInputElement ||
+  element instanceof HTMLSelectElement ||
+  element instanceof HTMLButtonElement ||
+  element.tagName === "SUMMARY"
+
+const keepsKey = (target: EventTarget | null, event: KeyboardEvent) => {
+  if (!(target instanceof HTMLElement)) return false
+  if (isTextEntry(target)) return true
+  return isControl(target) && event.key !== "Escape" && !event.ctrlKey && !event.metaKey && !event.altKey
+}
 
 const defaults: Record<HotkeyAction, string> = {
   exportFrame: "mod+e",
@@ -98,7 +113,8 @@ export interface HotkeyActions {
 
 /**
  * Creates the `Hotkeys`. Internal: only the active sketch (the last one created or clicked) reacts, and never while
- * typing in a field. `settings.hotkeys` turns them off (`false`) or changes single keys (a `HotkeyMap`).
+ * typing in a field. A focused button, slider, checkbox or select keeps its own plain keys (like space or arrows),
+ * but combos with mod or alt, and Escape, still reach the sketch. `settings.hotkeys` turns them off (`false`) or changes single keys (a `HotkeyMap`).
  */
 export function createHotkeys<T extends ContextType, P extends ParamSchema>(
   state: SketchState<T, P>,
@@ -139,7 +155,7 @@ export function createHotkeys<T extends ContextType, P extends ParamSchema>(
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (active.at(-1) !== id || isTyping(e.target)) return
+    if (active.at(-1) !== id || keepsKey(e.target, e)) return
 
     const keys = resolveHotkeys(state.settings.hotkeys)
     for (const action of Object.keys(actions) as HotkeyAction[]) {

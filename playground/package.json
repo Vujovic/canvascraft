@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@canvascraft/core": "workspace:*",
+    "@canvascraft/panel": "workspace:*",
     "@canvascraft/vue": "workspace:*",
     "vue": "^3.5.46"
   },

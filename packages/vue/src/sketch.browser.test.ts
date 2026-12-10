@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { render } from "vitest-browser-vue"
 
 import { defineSketch, param } from "@canvascraft/core"
-import type { ContextType, ParamSchema, SketchFn, SketchSettings } from "@canvascraft/core"
-import type { SketchControls as Controls, SketchInput } from "../composables/use-sketch"
-
 import Sketch from "./Sketch.vue"
+
+import type { ContextType, ParamSchema, SketchFn, SketchSettings } from "@canvascraft/core"
+import type { SketchControls as Controls, SketchInput } from "./use-sketch"
 
 const mount = async (sketch: SketchFn, settings: SketchSettings) => {
   const state = { sketch: shallowRef(sketch), settings: ref(settings), show: ref(true) }

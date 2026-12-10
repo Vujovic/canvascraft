@@ -32,7 +32,7 @@ features:
     details: Settings, props and params all have types, so your editor knows what's there and catches typos.
     link: /api/
   - title: Plain TypeScript, plus Vue
-    details: The core runs in any web page, with or without a framework. @canvascraft/vue adds a component, a composable and a live params panel.
+    details: The core and the params panel run in any web page, with or without a framework. @canvascraft/vue adds a component and a composable.
     link: /guide/vue
 ---
 

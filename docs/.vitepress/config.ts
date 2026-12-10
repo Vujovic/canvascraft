@@ -26,6 +26,7 @@ export default defineConfig({
             { text: "Animation", link: "/guide/animation" },
             { text: "Randomness and noise", link: "/guide/randomness" },
             { text: "Params", link: "/guide/params" },
+            { text: "Params panel", link: "/guide/panel" },
             { text: "Export and recording", link: "/guide/export" },
             { text: "Colour", link: "/guide/colour" },
           ],
@@ -43,10 +44,7 @@ export default defineConfig({
         },
         {
           text: "Frameworks",
-          items: [
-            { text: "Vue", link: "/guide/vue" },
-            { text: "Params panel", link: "/guide/panel" },
-          ],
+          items: [{ text: "Vue", link: "/guide/vue" }],
         },
         {
           text: "Advanced",

@@ -22,7 +22,7 @@ const coreTypes = [
 /** @type {Partial<import("typedoc").TypeDocOptions & import("typedoc-plugin-markdown").PluginOptions>} */
 export default {
   ...core,
-  entryPoints: ["../packages/vue/src/composables/use-sketch.ts"],
+  entryPoints: ["../packages/vue/src/use-sketch.ts"],
   tsconfig: "./tsconfig.vue-api.json",
   out: "api/vue",
   pageTitleTemplates: { ...core.pageTitleTemplates, index: "Vue API reference" },

@@ -51,11 +51,13 @@ undo, save and reset, play and pause, and export and record buttons.
 ## What's included
 
 - **`<Sketch>`** runs a sketch, reloads it when you pass a new one, and makes a fresh canvas when the context changes.
-- **`<SketchPanel>`** is the panel on its own, for when you want to set its title, theme or start it open. Or build
+- **`<SketchPanel>`** is the panel on its own, for when you want to set its title, theme or start it open. It wraps
+  [`@canvascraft/panel`](https://www.npmjs.com/package/@canvascraft/panel), which comes with this package. Or build
   your own UI from the controls in the slot.
 - **`useSketch`** drives a canvas you render yourself, for your own components.
 - **Reactive redraws:** a sketch that reads a `ref` or `reactive` value redraws when it changes.
-- **Params:** the slot gives you typed `params`, `setParams`, `resetParams` and `history`, for your own inputs.
+- **Params:** the slot gives you typed `params`, `setParams`, `resetParams` and `history`, for your own inputs, and
+  the running `manager` for plain-JS helpers.
 
 The [Vue guide](https://canvascraft.njegos.dev/guide/vue) covers each of these with examples.
 

@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["../packages/vue/src/composables/*.ts"]
+  "include": ["../packages/vue/src/use-sketch.ts"]
 }

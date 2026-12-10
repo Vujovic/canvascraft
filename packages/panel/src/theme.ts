@@ -1,10 +1,10 @@
-import type { CSSProperties } from "vue"
+import type { Style } from "./dom"
 
 const token = (name: string, light: string, dark: string) => `var(--cc-panel-${name}, light-dark(${light}, ${dark}))`
 
 /**
  * The panel's colours. Each one is a CSS custom property you can set on the panel or any parent, with a light and a
- * dark default that follow the page's colour scheme.
+ * dark default that follow the panel's colour scheme.
  *
  * @example
  * .my-page { --cc-panel-accent: hotpink; }
@@ -20,7 +20,7 @@ export const colors = {
 }
 
 /** Inputs and selects. */
-export const field: CSSProperties = {
+export const field: Style = {
   font: "inherit",
   color: "inherit",
   background: colors.field,
@@ -30,7 +30,7 @@ export const field: CSSProperties = {
 }
 
 /** Buttons; `disabled` fades them out. Icons sit before the label. */
-export const button = (disabled = false): CSSProperties => ({
+export const button = (disabled = false): Style => ({
   ...field,
   display: "inline-flex",
   alignItems: "center",
@@ -38,11 +38,11 @@ export const button = (disabled = false): CSSProperties => ({
   gap: "5px",
   padding: "3px 8px",
   cursor: disabled ? "default" : "pointer",
-  opacity: disabled ? 0.4 : 1,
+  opacity: disabled ? "0.4" : "1",
 })
 
 /** A bordered box with a small label on top, for grouping related settings. */
-export const group: CSSProperties = {
+export const group: Style = {
   display: "flex",
   flexDirection: "column",
   gap: "4px",
@@ -52,7 +52,7 @@ export const group: CSSProperties = {
 }
 
 /** The small label of a `group`. */
-export const groupLabel: CSSProperties = {
+export const groupLabel: Style = {
   fontSize: "11px",
   color: colors.muted,
 }

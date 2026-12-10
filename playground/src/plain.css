@@ -1,0 +1,41 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: #2a2a2e;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.tabs a {
+  padding: 4px 12px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  color: #ddd;
+  font:
+    13px system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+
+.tabs a.active {
+  background: #eee;
+  color: #111;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

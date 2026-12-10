@@ -335,6 +335,15 @@ it("space toggles playback, and not after destroy", async () => {
   expect(manager.props.playing).toBe(false)
 })
 
+it("space on a focused button presses the button instead of toggling playback", async () => {
+  const manager = await createSketch(mount(), () => () => {}, anim)
+  const button = document.body.appendChild(document.createElement("button"))
+
+  button.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }))
+  expect(manager.props.playing).toBe(false)
+  manager.destroy()
+})
+
 it("hotkeys can be changed or turned off one by one", async () => {
   const manager = await createSketch(mount(), () => () => {}, { ...anim, hotkeys: { togglePlay: "p" } })
   const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent("keydown", init))
@@ -516,6 +525,21 @@ describe("params history", () => {
     expect(manager.params.values.count).toBe(5)
     manager.destroy()
     info.mockRestore()
+  })
+
+  it("hotkeys still work from a focused slider, but not while typing in a field", async () => {
+    const manager = await createSketch(mount(), definition)
+    const slider = document.body.appendChild(Object.assign(document.createElement("input"), { type: "range" }))
+    const field = document.body.appendChild(document.createElement("input"))
+    const undo = (target: HTMLElement) =>
+      target.dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", ctrlKey: true, bubbles: true }))
+
+    manager.params.set({ count: 5 })
+    undo(field)
+    expect(manager.params.values.count).toBe(5)
+    undo(slider)
+    expect(manager.params.values.count).toBe(3)
+    manager.destroy()
   })
 
   it("keeps a saved copy for the next sketch with the same name", async () => {

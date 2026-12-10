@@ -18,7 +18,7 @@ import type {
   SketchProps,
   SketchSettingsFor,
 } from "@canvascraft/core"
-import type { MaybeRef, MaybeRefOrGetter, ReactiveEffectRunner } from "vue"
+import type { MaybeRef, MaybeRefOrGetter, ReactiveEffectRunner, ShallowRef } from "vue"
 
 /** The reactive part of a sketch's props, for templates. Updates every frame while playing. */
 export interface SketchState {
@@ -54,6 +54,14 @@ export interface SketchState {
  * setParams({ count: params.count + 1 })
  */
 export interface SketchControls<P extends ParamSchema = NoParams> {
+  /**
+   * The running sketch's manager, or `undefined` while it loads. A new one comes when the sketch is recreated, for
+   * example after its params schema changes. Pass it to `createPanel` or any other plain-JS helper.
+   *
+   * @example
+   * watch(controls.manager, (manager) => manager && console.log(manager.props.width))
+   */
+  manager: Readonly<ShallowRef<SketchManager<ContextType, P> | undefined>>
   /** Readonly, reactive sketch state. */
   state: Readonly<SketchState>
   /**
@@ -338,6 +346,7 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
     })
 
   const controls: SketchControls<P> = {
+    manager,
     state: readonly(state),
     schema: readonly(schema) as Readonly<P>,
     params: readonly(params) as Readonly<ParamValues<P>>,
@@ -376,5 +385,5 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
     seek: (time) => manager.value?.seek(time),
   }
 
-  return { manager, error, ...controls }
+  return { error, ...controls, manager }
 }
