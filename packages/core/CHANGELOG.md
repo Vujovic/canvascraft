@@ -1,5 +1,24 @@
 # @canvascraft/core
 
+## 0.13.0
+
+### Minor Changes
+
+- SVG export draws much more of the canvas:
+
+  - `roundRect` with per-corner and elliptical radii.
+  - `fill(path)`, `stroke(path)` and `clip(path)` with a `Path2D` made inside `render`, including `addPath` with a
+    transform. A `Path2D` made in setup or from an SVG string is reported in the `SvgExportError`.
+  - `clip()`, as SVG clip paths.
+  - Shadows (`shadowBlur`, `shadowColor`, `shadowOffsetX`, `shadowOffsetY`), as SVG filters.
+  - `filter` with `blur`, `brightness`, `contrast`, `grayscale`, `hue-rotate`, `invert`, `opacity`, `saturate`, `sepia`
+    and `drop-shadow`.
+  - The 15 blend modes of `globalCompositeOperation`, like `multiply` and `screen`, as `mix-blend-mode`.
+
+  The SVG also keeps the sketch's params inside its `<metadata>`, next to the usual `.json` sidecar (`exportParams: false`
+  turns both off). The export guide lists what SVG can and can't hold, and the print guide explains what pen plotters
+  ignore.
+
 ## 0.12.0
 
 ### Minor Changes

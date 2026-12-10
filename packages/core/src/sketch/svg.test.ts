@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest"
 import { createSvgRecorder } from "./svg"
 
+const toSvgBody = (svg: string) => svg.slice(svg.indexOf("</defs>") + 7).replace(/\n/g, "")
+
 const paths = (svg: string) => [...svg.matchAll(/<path [^>]*>/g)].map(([tag]) => tag)
 
 describe("createSvgRecorder", () => {
   it("sizes the SVG in real units, with the viewBox in sketch units", () => {
     expect(createSvgRecorder(210, 297, "mm").toSvg()).toContain(`width="210mm" height="297mm" viewBox="0 0 210 297"`)
     expect(createSvgRecorder(1920, 1080, "px").toSvg()).toContain(`width="1920" height="1080"`)
+  })
+
+  it("writes metadata, escaped, before the drawing", () => {
+    const svg = createSvgRecorder(10, 10, "px").toSvg(`{"text": "<a & b>"}`)
+    expect(svg.split("\n")[1]).toBe(`<metadata id="canvascraft-params">{"text": "&lt;a &amp; b&gt;"}</metadata>`)
   })
 
   it("turns lines into a path and fills or strokes it", () => {
@@ -110,6 +117,129 @@ describe("styles and text", () => {
     )
   })
 
+  it("rounds each corner of a roundRect on its own", () => {
+    const { context, toSvg } = createSvgRecorder(100, 100, "px")
+    context.roundRect(0, 0, 40, 20, [0, 10, 0, 0])
+    context.fill()
+    expect(paths(toSvg())[0]).toMatch(/^<path d="M0 0L30 0C[^C]+L40 20L0 20L0 0Z"/)
+  })
+
+  it("shrinks roundRect radii that don't fit, like the canvas", () => {
+    const { context, toSvg } = createSvgRecorder(100, 100, "px")
+    context.roundRect(0, 0, 20, 20, [20, 20, 0, 0])
+    context.fill()
+    expect(paths(toSvg())[0]).toMatch(/^<path d="M10 0L10 0C[^C]+L20 20L0 20L0 10C/)
+  })
+
+  it("rejects negative or too many roundRect radii, like the canvas", () => {
+    const { context } = createSvgRecorder(100, 100, "px")
+    expect(() => context.roundRect(0, 0, 10, 10, [-1])).toThrow(RangeError)
+    expect(() => context.roundRect(0, 0, 10, 10, [1, 2, 3, 4, 5])).toThrow(RangeError)
+    expect(() => context.roundRect(0, 0, 10, 10, [])).toThrow(RangeError)
+  })
+
+  it("clips what comes next until restore, nesting clips that add up", () => {
+    const { context, toSvg } = createSvgRecorder(100, 100, "px")
+    context.save()
+    context.rect(0, 0, 50, 50)
+    context.clip()
+    context.fillRect(0, 0, 100, 100)
+    context.beginPath()
+    context.rect(10, 10, 10, 10)
+    context.clip("evenodd")
+    context.fillRect(0, 0, 100, 100)
+    context.restore()
+    context.fillRect(0, 0, 100, 100)
+
+    const svg = toSvg()
+    expect(svg).toContain(
+      `<clipPath id="clip-1" clipPathUnits="userSpaceOnUse"><path d="M0 0L50 0L50 50L0 50Z"/></clipPath>`,
+    )
+    expect(svg).toContain(`<path d="M10 10L20 10L20 20L10 20Z" clip-rule="evenodd"/>`)
+    const body = svg
+      .slice(svg.indexOf("</defs>") + 7)
+      .replace(/<path [^>]*>/g, "<path/>")
+      .replace(/\n/g, "")
+    expect(body).toBe(`<g clip-path="url(#clip-1)"><path/><g clip-path="url(#clip-2)"><path/></g></g><path/></svg>`)
+  })
+
+  it("turns shadows into a shared filter, measured in canvas pixels", () => {
+    const { context, toSvg } = createSvgRecorder(100, 100, "px", 2)
+    context.fillRect(0, 0, 10, 10)
+    context.shadowColor = "rgba(0, 0, 0, 0.5)"
+    context.shadowBlur = 8
+    context.shadowOffsetY = 4
+    context.fillRect(0, 0, 10, 10)
+    context.strokeRect(0, 0, 10, 10)
+    context.shadowColor = "transparent"
+    context.fillRect(0, 0, 10, 10)
+
+    const svg = toSvg()
+    expect(svg.match(/<filter /g)).toHaveLength(1)
+    expect(svg).toContain(
+      `<feGaussianBlur in="SourceGraphic" stdDeviation="2"/><feOffset dx="0" dy="2" result="step-1-offset"/>`,
+    )
+    expect(svg).toContain(`<feFlood flood-color="#000000" flood-opacity="0.5"/>`)
+    expect(paths(svg).map((tag) => tag.includes(`filter="url(#filter-1)"`))).toEqual([false, true, true, false])
+  })
+
+  it("chains filter functions into one SVG filter", () => {
+    const { context, toSvg } = createSvgRecorder(100, 100, "px", 2)
+    context.filter = "blur(4px) grayscale(50%) drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.5))"
+    context.fillRect(0, 0, 10, 10)
+
+    const filter = /<filter [^>]*>(.*)<\/filter>/.exec(toSvg())?.[1]
+    expect(filter?.match(/<fe[A-Za-z]+ /g)).toEqual([
+      "<feGaussianBlur ",
+      "<feColorMatrix ",
+      "<feGaussianBlur ",
+      "<feOffset ",
+      "<feFlood ",
+      "<feComposite ",
+      "<feMerge ",
+      "<feMergeNode ",
+      "<feMergeNode ",
+    ])
+    expect(filter).toContain(`<feGaussianBlur in="SourceGraphic" stdDeviation="2" result="step-1"/>`)
+    expect(filter).toContain(`<feColorMatrix in="step-1" type="matrix"`)
+    expect(filter).toContain(`<feOffset dx="1" dy="2" result="step-3-offset"/>`)
+  })
+
+  it("counts filters it can't read, keeping the last good one", () => {
+    const recorder = createSvgRecorder(100, 100, "px")
+    const context = recorder.context
+    context.filter = "brightness(150%)"
+    for (const filter of ["url(#glow)", "blur(1em)", "blur(2px", "sharpen(2)", "blur(-1px)"]) context.filter = filter
+    expect(context.filter).toBe("brightness(150%)")
+    expect(recorder.unsupported()).toEqual([{ method: "filter", count: 5 }])
+  })
+
+  it("turns blend modes into mix-blend-mode, clipping blended shapes on their own", () => {
+    const recorder = createSvgRecorder(100, 100, "px")
+    const context = recorder.context
+    context.globalCompositeOperation = "multiply"
+    context.fillRect(0, 0, 10, 10)
+    context.fillText("hi", 5, 5)
+    context.rect(0, 0, 50, 50)
+    context.clip()
+    context.rect(0, 0, 20, 20)
+    context.clip()
+    context.fillRect(0, 0, 10, 10)
+    context.globalCompositeOperation = "destination-out"
+    context.globalCompositeOperation = "source-over"
+    context.fillRect(0, 0, 10, 10)
+
+    const svg = toSvgBody(recorder.toSvg())
+    expect(svg).toContain(`<path style="mix-blend-mode: multiply" d="M0 0L10 0L10 10L0 10Z" fill="#000000"/>`)
+    expect(svg).toContain(
+      `<text x="5" y="5" transform="matrix(1 0 0 1 0 0)" style="mix-blend-mode: multiply; font: 10px sans-serif"`,
+    )
+    expect(svg).toContain(`<path clip-path="url(#clip-2)" style="mix-blend-mode: multiply" d="M0 0`)
+    expect(svg).toContain(`<g clip-path="url(#clip-1)"><g clip-path="url(#clip-2)"><path d="M0 0`)
+    expect(recorder.toSvg()).toContain(`<clipPath id="clip-2" clipPathUnits="userSpaceOnUse" clip-path="url(#clip-1)">`)
+    expect(recorder.unsupported()).toEqual([{ method: "globalCompositeOperation", count: 1 }])
+  })
+
   it("clears everything with a clearRect over the whole canvas", () => {
     const { context, toSvg } = createSvgRecorder(100, 100, "px")
     context.fillRect(0, 0, 10, 10)
@@ -127,14 +257,12 @@ describe("unsupported calls", () => {
     context.drawImage({} as CanvasImageSource, 0, 0)
     context.createConicGradient(0, 0, 0)
     context.fill({} as Path2D)
-    context.roundRect(0, 0, 10, 10, [1, 2])
     context.clearRect(0, 0, 10, 10)
 
     expect(recorder.unsupported()).toEqual([
       { method: "drawImage", count: 2 },
       { method: "createConicGradient", count: 1 },
-      { method: "fill(Path2D)", count: 1 },
-      { method: "roundRect (per-corner radii)", count: 1 },
+      { method: "fill(Path2D made outside render)", count: 1 },
       { method: "clearRect", count: 1 },
     ])
   })
@@ -143,9 +271,9 @@ describe("unsupported calls", () => {
     const recorder = createSvgRecorder(100, 100, "px")
     Object.assign(recorder.context, { shadowBlur: 0, imageSmoothingEnabled: false, filter: "none" })
     expect(recorder.unsupported()).toEqual([])
-    Object.assign(recorder.context, { shadowBlur: 4, filter: "blur(2px)" })
+    Object.assign(recorder.context, { globalCompositeOperation: "xor", filter: "url(#glow)" })
     expect(recorder.unsupported()).toEqual([
-      { method: "shadowBlur", count: 1 },
+      { method: "globalCompositeOperation", count: 1 },
       { method: "filter", count: 1 },
     ])
   })

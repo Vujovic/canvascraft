@@ -25,40 +25,40 @@ pnpm add -D @types/three
 Give three.js the sketch's canvas and context, then use three hooks:
 
 ```ts
-import {defineSketch} from "@canvascraft/core"
+import { defineSketch } from "@canvascraft/core"
 import * as THREE from "three"
 
 const cube = defineSketch({
-    settings: {context: "webgl2", animate: true, duration: 6},
-    sketch: ({canvas, context}) => {
-        const renderer = new THREE.WebGLRenderer({canvas, context})
-        renderer.setPixelRatio(1)
+  settings: { context: "webgl2", animate: true, duration: 6 },
+  sketch: ({ canvas, context }) => {
+    const renderer = new THREE.WebGLRenderer({ canvas, context })
+    renderer.setPixelRatio(1)
 
-        const scene = new THREE.Scene()
-        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
-        camera.position.z = 5
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
+    camera.position.z = 5
 
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial())
-        scene.add(mesh)
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial())
+    scene.add(mesh)
 
-        return {
-            resize: ({canvasWidth, canvasHeight}) => {
-                renderer.setSize(canvasWidth, canvasHeight, false)
-                camera.aspect = canvasWidth / canvasHeight
-                camera.updateProjectionMatrix()
-            },
-            render: ({playhead}) => {
-                mesh.rotation.y = playhead * Math.PI * 2
-                renderer.render(scene, camera)
-            },
-            unload: () => renderer.dispose(),
-        }
-    },
+    return {
+      resize: ({ canvasWidth, canvasHeight }) => {
+        renderer.setSize(canvasWidth, canvasHeight, false)
+        camera.aspect = canvasWidth / canvasHeight
+        camera.updateProjectionMatrix()
+      },
+      render: ({ playhead }) => {
+        mesh.rotation.y = playhead * Math.PI * 2
+        renderer.render(scene, camera)
+      },
+      unload: () => renderer.dispose(),
+    }
+  },
 })
 ```
 
 | Hook     | What it does with three.js                                                 |
-|----------|----------------------------------------------------------------------------|
+| -------- | -------------------------------------------------------------------------- |
 | `resize` | Matches the renderer and the camera to the canvas, also for bigger exports |
 | `render` | Moves things, then draws the scene                                         |
 | `unload` | Frees the renderer when the sketch is replaced or removed                  |

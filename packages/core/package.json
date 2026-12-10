@@ -1,6 +1,6 @@
 {
   "name": "@canvascraft/core",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Creative coding in TypeScript: animation loops, typed params with undo, seeded randomness and noise, and export to PNG, SVG, GIF or a zip of frames.",
   "license": "MIT",
   "author": "njegos.dev",

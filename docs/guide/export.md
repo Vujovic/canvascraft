@@ -100,13 +100,32 @@ right scale. Lines stay sharp at any zoom.
 
 What makes it into the SVG:
 
-- Paths, arcs, ellipses, curves and rectangles, with every transform
-- Fill and stroke colours, line width, caps, joins, dashes and `globalAlpha`
-- Linear and radial gradients
-- Text, as real SVG text
+| Canvas                                                                                                                               | In the SVG                  |
+| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| Paths, arcs, ellipses, curves, rectangles, `roundRect` with any radii                                                                | Paths, with every transform |
+| `Path2D` made inside `render`, with `fill`, `stroke` or `clip`                                                                       | Paths                       |
+| Fill and stroke colours, line width, caps, joins, dashes, `globalAlpha`                                                              | The same styles             |
+| Linear and radial gradients                                                                                                          | SVG gradients               |
+| `fillText` and `strokeText`                                                                                                          | Real SVG text               |
+| `clip()`                                                                                                                             | Clip paths                  |
+| Shadows (`shadowBlur`, `shadowColor`, `shadowOffsetX`, `shadowOffsetY`)                                                              | SVG filters                 |
+| `filter` with `blur`, `brightness`, `contrast`, `grayscale`, `hue-rotate`, `invert`, `opacity`, `saturate`, `sepia` or `drop-shadow` | SVG filters                 |
+| Blend modes like `multiply`, `screen` and `overlay`                                                                                  | `mix-blend-mode`            |
 
-What can't, because SVG has no way to hold it: images (`drawImage`), pixel access (`getImageData`), conic gradients,
-patterns, clipping, shadows and filters. SVG export only works for 2D sketches.
+What can't:
+
+| Canvas                                                        | Why                                                 |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| Images (`drawImage`) and patterns                             | Not supported yet: they'd fill the file with pixels |
+| Pixel access (`getImageData`, `putImageData`)                 | An SVG has no pixels to read                        |
+| Conic gradients                                               | SVG has no conic gradient                           |
+| `destination-out`, `xor` and `lighter`                        | SVG has no cut-out blending                         |
+| `filter` with `url()` or lengths other than `px`              | Can't be turned into an SVG filter                  |
+| `Path2D` made in setup, or from a string like `"M0 0 L10 10"` | Can't be read back, so build it in `render` instead |
+| WebGL sketches                                                | SVG export only works for 2D                        |
+
+If the sketch has params, the SVG keeps them inside the file, so it remembers how it was made. The `.json` still
+downloads next to it, and `exportParams: false` turns both off.
 
 In an animation, ⌘/Ctrl+E saves the frame you're looking at, and recording saves a zip of numbered SVGs, one per frame.
 

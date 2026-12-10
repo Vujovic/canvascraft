@@ -186,6 +186,23 @@ describe("exporting SVG", () => {
     manager.destroy()
   })
 
+  it("records Path2D shapes made in render, then gives the real Path2D back", async () => {
+    const native = Path2D
+    const manager = await createSketch(
+      mount(),
+      () =>
+        ({ context }) => {
+          const square = new Path2D()
+          square.rect(1, 1, 2, 2)
+          context.fill(square)
+        },
+      svg,
+    )
+    expect(await (await manager.exportFrame({ download: false })).text()).toContain(`d="M1 1L3 1L3 3L1 3Z"`)
+    expect(Path2D).toBe(native)
+    manager.destroy()
+  })
+
   it("rejects with the unsupported calls, downloads nothing and restores the sketch", async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
     const image = new OffscreenCanvas(1, 1)
@@ -227,12 +244,12 @@ describe("exporting SVG", () => {
       mount(),
       () =>
         ({ context, frame }) => {
-          if (frame === 2) context.clip()
+          if (frame === 2) context.createConicGradient(0, 0, 0)
         },
       settings,
     )
     const error = (await failing.record({ download: false }).catch((e: unknown) => e)) as SvgExportError
-    expect([error.frame, error.unsupported]).toEqual([2, [{ method: "clip", count: 1 }]])
+    expect([error.frame, error.unsupported]).toEqual([2, [{ method: "createConicGradient", count: 1 }]])
     failing.destroy()
   })
 
@@ -242,7 +259,7 @@ describe("exporting SVG", () => {
       mount(),
       () =>
         ({ context }) =>
-          context.clip(),
+          void context.createConicGradient(0, 0, 0),
       svg,
     )
     const errors: unknown[] = []
@@ -452,6 +469,19 @@ describe("exporting params", () => {
 
     expect(names.map((name) => name.replace(/^.* - /, ""))).toEqual(["sketch.png", "sketch.json", "sketch.png"])
     click.mockRestore()
+    manager.destroy()
+  })
+
+  it("writes params into an SVG's metadata, unless exportParams is false", async () => {
+    const manager = await createSketch(mount(), withParams())
+    manager.params.set({ size: 3 })
+    const svg = { download: false, encoding: "image/svg+xml" } as const
+    const metadata = /<metadata id="canvascraft-params">([^<]*)<\/metadata>/
+
+    const json = metadata.exec(await (await manager.exportFrame(svg)).text())?.[1]
+    expect(JSON.parse(json ?? "")).toEqual({ time: 0, params: { size: 3 } })
+    manager.update({ exportParams: false })
+    expect(await (await manager.exportFrame(svg)).text()).not.toContain("<metadata")
     manager.destroy()
   })
 })

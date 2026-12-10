@@ -3,6 +3,7 @@ import { Zip, ZipPassThrough } from "fflate"
 import { canvasToBlob, downloadBlob, extensionFor, timestamp } from "./export"
 import { createGifWriter, createHistogram } from "./gif"
 import { createSvgRecorder, redirectContext, SvgExportError } from "./svg"
+import { recordPath2D } from "./svg-path2d"
 
 import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
@@ -40,25 +41,31 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
     return state.settings.timestamp === false ? name : `${timestamp()} - ${name}`
   }
 
-  const paramsFile = () => {
+  const paramsJson = () => {
     if (state.settings.exportParams === false || Object.keys(props.params).length === 0) return undefined
-    const json = JSON.stringify({ time: props.time, params: props.params }, null, 2)
-    return new Blob([json], { type: "application/json" })
+    return JSON.stringify({ time: props.time, params: props.params }, null, 2)
+  }
+
+  const paramsFile = () => {
+    const json = paramsJson()
+    return json === undefined ? undefined : new Blob([json], { type: "application/json" })
   }
 
   const renderSvg = (frame?: number) => {
     if (!(context instanceof CanvasRenderingContext2D)) throw new Error("[canvascraft] SVG export needs a 2D context")
-    const recorder = createSvgRecorder(props.width, props.height, props.units)
+    const recorder = createSvgRecorder(props.width, props.height, props.units, props.scaleX)
     recorder.context.scale(1 / props.scaleX, 1 / props.scaleY)
     const restore = redirectContext(context, recorder.context)
+    const restorePath2D = recordPath2D()
     try {
       render()
     } finally {
+      restorePath2D()
       restore()
     }
     const unsupported = recorder.unsupported()
     if (unsupported.length) throw new SvgExportError(unsupported, frame)
-    return new Blob([recorder.toSvg()], { type: "image/svg+xml" })
+    return new Blob([recorder.toSvg(paramsJson())], { type: "image/svg+xml" })
   }
 
   const withOverrides = async <R>(

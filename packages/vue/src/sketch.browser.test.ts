@@ -200,7 +200,7 @@ it("emits export errors from hotkeys and controls", async () => {
   const svgSketch: SketchFn =
     () =>
     ({ context }) =>
-      context.clip()
+      void context.createConicGradient(0, 0, 0)
   const App = defineComponent(
     () => () =>
       h("div", { style: "width: 400px; height: 300px" }, [
