@@ -17,6 +17,7 @@ import {
   pingPong,
   radToDeg,
   smoothstep,
+  snapToPixel,
   wrap,
 } from "./math"
 
@@ -103,5 +104,12 @@ describe("math additions", () => {
       ),
     ).toEqual([5, 10])
     expect([lerpFrames([7], 0.5), lerpFrames([0, 10], 2)]).toEqual([7, 10])
+  })
+
+  it("snapToPixel rounds to whole real pixels", () => {
+    expect([snapToPixel(1.3, 2), snapToPixel(1.2, 2), snapToPixel(10.4, 1), snapToPixel(-0.3, 2)]).toEqual([
+      1.5, 1, 10, -0.5,
+    ])
+    expect(snapToPixel(0.1, 300 / 2.54) * (300 / 2.54)).toBeCloseTo(12)
   })
 })

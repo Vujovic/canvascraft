@@ -64,6 +64,7 @@ it("exports the public API", () => {
       "relax",
       "resolveHotkeys",
       "smoothstep",
+      "snapToPixel",
       "vec2",
       "voronoi",
       "wrap",

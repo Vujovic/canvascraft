@@ -104,6 +104,8 @@ const grid = defineSketch({
 <script setup lang="ts">
 import { createRandom, defineSketch } from "@canvascraft/core"
 
+import { fan } from "./sketches/seams"
+
 type Cell = { x: number; y: number; radius: number; color: string }
 
 const grid = defineSketch({
@@ -153,3 +155,62 @@ The other hooks are for special cases:
 | `unload` | Before the sketch is replaced or removed; clean up here |
 
 [See all hooks](/api/SketchHooks)
+
+## Seams between shapes
+
+When two shapes share an edge, a faint line can show between them, like in the left fan below. The canvas smooths
+every edge on its own, so where an edge cuts through a pixel, each shape covers only part of it and the background
+shows through. The right fan is the same sketch with `supersample: 2`.
+
+<div style="display: flex; gap: 16px">
+  <div style="flex: 1; height: 280px">
+    <ClientOnly>
+      <Sketch :sketch="fan(1)" />
+    </ClientOnly>
+  </div>
+  <div style="flex: 1; height: 280px">
+    <ClientOnly>
+      <Sketch :sketch="fan(2)" />
+    </ClientOnly>
+  </div>
+</div>
+
+Ways to fix it, simplest first:
+
+**Draw it as one shape.** When the pieces share a colour, add them all to one path and fill once. There's no shared
+edge left to show.
+
+**Snap straight edges to pixels.** `snapToPixel` rounds a coordinate to a whole real pixel, so an edge never cuts
+through one. Snap both sides of every tile, so neighbours end and start at exactly the same place:
+
+```ts
+import { createSketch, snapToPixel } from "@canvascraft/core"
+
+const size = 37.5
+
+createSketch(canvas, () => ({ context, width, height, scaleX, scaleY }) => {
+  context.fillStyle = "#11edf8"
+  for (let y = 0; y < height; y += size) {
+    for (let x = 0; x < width; x += size) {
+      const x0 = snapToPixel(x, scaleX)
+      const y0 = snapToPixel(y, scaleY)
+      const x1 = snapToPixel(x + size, scaleX)
+      const y1 = snapToPixel(y + size, scaleY)
+      context.fillRect(x0, y0, x1 - x0, y1 - y0)
+    }
+  }
+})
+```
+
+**Supersample.** For curves and diagonals, draw at a higher resolution and scale down. Seams get much fainter, though
+not always gone. It costs the square of the factor: `2` draws four times the pixels, so keep it low for animations.
+
+```ts
+createSketch(canvas, sketch, { supersample: 2 })
+```
+
+**Overlap a little.** Stroking each shape with its own fill colour, one pixel wide (`lineWidth = 1 / scaleX`), covers
+the gap. Shapes grow by half a pixel, which is fine for tiles but not for fine detail.
+
+**Export SVG for print.** Vectors have no pixels, so an [SVG export](/guide/export#save-as-svg) has no seams at any
+size.

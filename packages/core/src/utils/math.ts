@@ -100,3 +100,10 @@ export const degToRad = (degrees: number) => (degrees * Math.PI) / 180
 
 /** Radians to degrees: `radToDeg(Math.PI) === 180`. */
 export const radToDeg = (radians: number) => (radians * 180) / Math.PI
+
+/**
+ * Rounds a coordinate to the nearest real pixel, so straight edges land on pixel boundaries and shapes
+ * that share an edge leave no hairline seam. Pass the sketch's scale for that axis:
+ * `snapToPixel(x, props.scaleX)`. With a scale of 2, `snapToPixel(1.3, 2) === 1.5`.
+ */
+export const snapToPixel = (value: number, scale: number) => Math.round(value * scale) / scale

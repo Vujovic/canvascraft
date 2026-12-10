@@ -479,16 +479,24 @@ export function createSvgRecorder(width: number, height: number, units: Unit): S
 /**
  * Sends everything drawn on `target` to `recorder` instead, until the returned function is called. Internal: this way
  * a sketch that kept `context` from setup is recorded too, not just one that reads it from the render props.
+ * SVG export redirects to its recorder, and supersampling to its larger hidden canvas.
  */
 export function redirectContext(target: CanvasRenderingContext2D, recorder: CanvasRenderingContext2D): () => void {
   const prototype = CanvasRenderingContext2D.prototype
   const keys = Object.getOwnPropertyNames(prototype).filter((key) => key !== "constructor" && key !== "canvas")
+  const bound = new WeakMap<object, unknown>()
+
+  const bind = (method: (...args: unknown[]) => unknown) => {
+    if (!bound.has(method)) bound.set(method, method.bind(recorder))
+    return bound.get(method)
+  }
 
   for (const key of keys) {
     Object.defineProperty(target, key, {
       configurable: true,
       get: () => {
         const value = Reflect.get(recorder, key) as unknown
+        if (typeof value === "function") return bind(value as (...args: unknown[]) => unknown)
         if (value !== undefined) return value
         const original = Reflect.get(prototype, key, target) as unknown
         return typeof original === "function" ? original.bind(target) : original

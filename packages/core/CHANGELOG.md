@@ -1,5 +1,14 @@
 # @canvascraft/core
 
+## 0.11.0
+
+### Minor Changes
+
+- Fewer anti-aliasing seams between shapes that share an edge. The new `supersample` setting draws 2D frames at a higher
+  resolution and scales them down, for the preview and image exports (not SVG). The new `snapToPixel(value, scale)` helper
+  rounds a coordinate to a whole real pixel, so straight edges leave no seam. The Sketches guide has a new "Seams between
+  shapes" section.
+
 ## 0.10.0
 
 ### Minor Changes

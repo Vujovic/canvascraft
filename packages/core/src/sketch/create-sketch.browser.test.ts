@@ -6,6 +6,8 @@ import { createSketch } from "./create-sketch"
 import { defineSketch } from "./define"
 import { SvgExportError } from "./svg"
 
+import type { SketchProps } from "./types"
+
 const mount = (width = 400, height = 300) => {
   const parent = document.createElement("div")
   parent.style.cssText = `width: ${width}px; height: ${height}px`
@@ -554,5 +556,50 @@ describe("params history", () => {
     second.history.revert()
     expect(second.params.values.count).toBe(8)
     second.destroy()
+  })
+})
+
+describe("supersampling", () => {
+  const halves =
+    ({ context }: SketchProps) =>
+    () => {
+      context.fillStyle = "white"
+      context.fillRect(0, 0, 5.5, 10)
+      context.fillRect(5.5, 0, 4.5, 10)
+    }
+  const settings = { dimensions: [10, 10], pixelRatio: 1, background: "black" } as const
+
+  const seam = (canvas: HTMLCanvasElement) => canvas.getContext("2d")!.getImageData(5, 5, 1, 1).data[0]!
+
+  it("leaves a seam between touching shapes without it, and none with 2x", async () => {
+    const plain = mount()
+    const one = await createSketch(plain, halves, settings)
+    expect(seam(plain)).toBeLessThan(250)
+
+    const smooth = mount()
+    const two = await createSketch(smooth, halves, { ...settings, supersample: 2 })
+    expect([smooth.width, smooth.height]).toEqual([10, 10])
+    expect(seam(smooth)).toBeGreaterThan(250)
+
+    one.destroy()
+    two.destroy()
+  })
+
+  it("can be turned on and off with update", async () => {
+    const canvas = mount()
+    const manager = await createSketch(canvas, halves, settings)
+    manager.update({ supersample: 2 })
+    expect(seam(canvas)).toBeGreaterThan(250)
+    manager.update({ supersample: 1 })
+    expect(seam(canvas)).toBeLessThan(250)
+    manager.destroy()
+  })
+
+  it("is skipped for SVG exports", async () => {
+    const manager = await createSketch(mount(), halves, { ...settings, supersample: 2 })
+    const blob = await manager.exportFrame({ download: false, encoding: "image/svg+xml" })
+    const svg = await blob.text()
+    expect(svg).toContain(`<path d="M5.5 0L10 0L10 10L5.5 10Z" fill="white"/>`)
+    manager.destroy()
   })
 })

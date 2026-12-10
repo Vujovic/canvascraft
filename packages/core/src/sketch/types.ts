@@ -205,6 +205,12 @@ export interface SketchSettings<T extends ContextType = "2d"> {
   padding?: number
   /** Preview pixel ratio. Default: the screen's. */
   pixelRatio?: number
+  /**
+   * Draws 2D frames this many times larger, then scales them down, so shapes that share an edge show fainter
+   * seams. Costs the square of it in drawing work: `2` fills four times the pixels. Applies to the preview and to
+   * image exports and recordings, not to SVG. WebGL ignores it. Default: `1`.
+   */
+  supersample?: number
 
   /** Run the animation loop. Default: `false`. */
   animate?: boolean
