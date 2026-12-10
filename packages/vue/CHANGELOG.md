@@ -1,5 +1,22 @@
 # @canvascraft/vue
 
+## 0.6.0
+
+### Minor Changes
+
+- `<SketchPanel>` is now a thin wrapper around `@canvascraft/panel`, so Vue and plain JS get the same panel. It has the
+  same props, plus an `error` event that `<Sketch>` forwards to `@error`. The hotkeys moved to a keyboard button next to
+  the title, and only the − button collapses the panel. The slot's controls get `manager`, the running sketch's manager,
+  for plain-JS helpers.
+
+### Patch Changes
+
+- Updated dependencies [55f181e]
+- Updated dependencies
+- Updated dependencies
+  - @canvascraft/core@0.10.0
+  - @canvascraft/panel@0.1.0
+
 ## 0.5.2
 
 ### Patch Changes
