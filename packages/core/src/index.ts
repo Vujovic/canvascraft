@@ -40,7 +40,7 @@ export { createRandom, randomSeed } from "./utils/random"
 export type { Random } from "./utils/random"
 
 export { createNoise } from "./utils/noise"
-export type { Noise } from "./utils/noise"
+export type { FbmOptions, Noise } from "./utils/noise"
 
 export * from "./utils/math"
 export * from "./utils/easing"
@@ -51,6 +51,9 @@ export type { Delaunay } from "./utils/delaunay"
 
 export { createQuadtree, createSpatialHash } from "./utils/spatial"
 export type { Quadtree, SpatialHash } from "./utils/spatial"
+
+export { textToPoints } from "./utils/text"
+export type { TextToPointsOptions } from "./utils/text"
 
 /** 2D vectors as `[x, y]` tuples: add, scale, rotate, normalize and more. Every function returns a new vector. */
 export * as vec2 from "./utils/vec2"

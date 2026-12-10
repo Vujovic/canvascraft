@@ -1,5 +1,23 @@
 # @canvascraft/core
 
+## 0.12.0
+
+### Minor Changes
+
+- New helpers for shapes, text and noise:
+
+  - `geometry.polygon`, `geometry.star` and `geometry.circle` build shapes as paths, and
+    `geometry.tracePath(context, path, closed)`
+    draws any path on the canvas.
+  - `geometry.segmentIntersection` finds where two segments cross, and `geometry.closestPointOnSegment` the nearest point
+    on a segment.
+  - `textToPoints(text, options)` fills text with points on an even grid, placed like `fillText`.
+  - `fbm2D` and `fbm3D` (on `createRandom()` and `createNoise()`) give fractal noise, with `octaves`, `gain`,
+    `lacunarity`, `frequency` and `amplitude` options.
+  - `curl2D(x, y, z)` gives swirling curl noise directions for flow fields.
+
+  The Shapes and paths guide has a new Text section, and Randomness and noise has Fractal noise and Curl noise sections.
+
 ## 0.11.0
 
 ### Minor Changes

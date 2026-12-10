@@ -17,9 +17,34 @@ export interface Noise {
    * `radius` sets how much the field changes over one loop (larger is busier).
    */
   loopNoise: (x: number, y: number, playhead: number, radius?: number) => number
+  /**
+   * Fractal 2D noise: several layers of noise, each finer and fainter than the last,
+   * for terrain, clouds and natural-looking flow fields: `fbm2D(u, v, { octaves: 5 })`.
+   */
+  fbm2D: (x: number, y: number, options?: FbmOptions) => number
+  /** Fractal 3D noise. Use the third axis for time to animate a 2D field: `fbm3D(u, v, time)`. */
+  fbm3D: (x: number, y: number, z: number, options?: FbmOptions) => number
+  /**
+   * Curl noise: a direction `[x, y]` that swirls smoothly and never bunches up or spreads out,
+   * so particles that follow it flow like smoke or water. Change `z` over time to animate it.
+   * Its length varies; use `vec2.normalize` for a unit direction.
+   */
+  curl2D: (x: number, y: number, z?: number) => [x: number, y: number]
 }
 
-// Skew and unskew factors per dimension
+/** Options for fractal noise (`fbm2D`, `fbm3D`). */
+export interface FbmOptions {
+  /** How many layers to add. More layers add finer detail and cost more. Default: `4`. */
+  octaves?: number
+  /** How much fainter each layer is than the one before. Higher is rougher. Default: `0.5`. */
+  gain?: number
+  /** How much finer each layer is than the one before. Default: `2`. */
+  lacunarity?: number
+  /** The frequency of the first layer. Default: `1`. */
+  frequency?: number
+  /** Scales the result, which stays roughly within `-amplitude..amplitude`. Default: `1`. */
+  amplitude?: number
+}
 
 const F2 = 0.5 * (Math.sqrt(3) - 1)
 const G2 = (3 - Math.sqrt(3)) / 6
@@ -27,8 +52,6 @@ const F3 = 1 / 3
 const G3 = 1 / 6
 const F4 = (Math.sqrt(5) - 1) / 4
 const G4 = (5 - Math.sqrt(5)) / 20
-
-// Gradients
 
 function grad2(hash: number, x: number, y: number) {
   const h = hash & 7
@@ -51,8 +74,6 @@ function grad4(hash: number, x: number, y: number, z: number, w: number) {
   const s = h < 8 ? z : w
   return (h & 1 ? -u : u) + (h & 2 ? -v : v) + (h & 4 ? -s : s)
 }
-
-// Which corners of the simplex a point falls between
 
 function simplexOrder3(x: number, y: number, z: number): readonly [number, number, number, number, number, number] {
   if (x >= y) {
@@ -159,7 +180,6 @@ export function createNoise(random: () => number): Noise {
     const z0 = z - (k - t)
     const w0 = w - (l - t)
 
-    // Rank each axis by size to find which of the 24 simplices the point is in
     let rx = 0
     let ry = 0
     let rz = 0
@@ -208,5 +228,32 @@ export function createNoise(random: () => number): Noise {
       const angle = playhead * Math.PI * 2
       return noise4D(x, y, Math.cos(angle) * radius, Math.sin(angle) * radius)
     },
+    fbm2D: (x, y, options) => fractal((f, shift) => noise2D(x * f + shift, y * f + shift), options),
+    fbm3D: (x, y, z, options) => fractal((f, shift) => noise3D(x * f + shift, y * f + shift, z * f + shift), options),
+    curl2D: (x, y, z = 0) => [
+      (noise3D(x, y + EPSILON, z) - noise3D(x, y - EPSILON, z)) / (2 * EPSILON),
+      (noise3D(x - EPSILON, y, z) - noise3D(x + EPSILON, y, z)) / (2 * EPSILON),
+    ],
   }
+}
+
+const OCTAVE_SHIFT = 31.4159
+const EPSILON = 1e-4
+
+function fractal(sample: (frequency: number, shift: number) => number, options: FbmOptions = {}) {
+  const { octaves = 4, gain = 0.5, lacunarity = 2, frequency = 1, amplitude = 1 } = options
+  if (!Number.isInteger(octaves) || octaves < 1) {
+    throw new Error(`[canvascraft] fbm needs 1 or more whole octaves, got ${octaves}`)
+  }
+  let sum = 0
+  let total = 0
+  let weight = 1
+  let f = frequency
+  for (let i = 0; i < octaves; i++) {
+    sum += weight * sample(f, i * OCTAVE_SHIFT)
+    total += weight
+    weight *= gain
+    f *= lacunarity
+  }
+  return (amplitude * sum) / total
 }

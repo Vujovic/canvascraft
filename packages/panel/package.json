@@ -1,6 +1,6 @@
 {
   "name": "@canvascraft/panel",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A live params panel for @canvascraft/core sketches, in plain DOM with no framework needed.",
   "license": "MIT",
   "author": "njegos.dev",

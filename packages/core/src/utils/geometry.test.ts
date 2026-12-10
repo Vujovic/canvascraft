@@ -15,6 +15,44 @@ const box: Box = [
   [10, 10],
 ]
 
+describe("shapes", () => {
+  const near = (points: Path) => points.map(([x, y]) => [Number(x.toFixed(9)) + 0, Number(y.toFixed(9)) + 0])
+
+  it("builds a regular polygon starting straight up", () => {
+    expect(near(geometry.polygon([0, 0], 10, 4))).toEqual([
+      [0, -10],
+      [10, 0],
+      [0, 10],
+      [-10, 0],
+    ])
+    expect(near(geometry.polygon([5, 5], 1, 4, 0))[0]).toEqual([6, 5])
+  })
+
+  it("alternates outer tips and inner dips for a star", () => {
+    const points = geometry.star([0, 0], 10, 4, 5)
+    expect(points).toHaveLength(10)
+    points.forEach(([x, y], i) => expect(Math.hypot(x, y)).toBeCloseTo(i % 2 === 0 ? 10 : 4))
+    expect(near(points)[0]).toEqual([0, -10])
+  })
+
+  it("builds a circle from the right, clockwise on the canvas", () => {
+    const points = geometry.circle([0, 0], 2, 8)
+    expect(points).toHaveLength(8)
+    expect(near(points).slice(0, 3)).toEqual([
+      [2, 0],
+      [Number(Math.SQRT2.toFixed(9)), Number(Math.SQRT2.toFixed(9))],
+      [0, 2],
+    ])
+    expect(geometry.circle([0, 0], 1)).toHaveLength(64)
+  })
+
+  it("rejects too few or fractional corners", () => {
+    expect(() => geometry.polygon([0, 0], 1, 2)).toThrow(/3 or more/)
+    expect(() => geometry.polygon([0, 0], 1, 4.5)).toThrow(/3 or more/)
+    expect(() => geometry.star([0, 0], 2, 1, 1)).toThrow(/2 or more/)
+  })
+})
+
 describe("measuring", () => {
   it("finds bounds, lengths and areas", () => {
     expect(
@@ -37,6 +75,26 @@ describe("measuring", () => {
   it("tests points against a polygon", () => {
     expect(geometry.pointInPolygon([5, 5], square)).toBe(true)
     expect(geometry.pointInPolygon([15, 5], square)).toBe(false)
+  })
+})
+
+describe("segments", () => {
+  it("finds where two segments cross", () => {
+    expect(geometry.segmentIntersection([0, 0], [10, 10], [0, 10], [10, 0])).toEqual([5, 5])
+    expect(geometry.segmentIntersection([0, 0], [10, 0], [10, -5], [10, 5])).toEqual([10, 0])
+  })
+
+  it("returns null when segments miss or are parallel", () => {
+    expect(geometry.segmentIntersection([0, 0], [4, 4], [0, 10], [10, 0])).toBeNull()
+    expect(geometry.segmentIntersection([0, 0], [10, 0], [0, 1], [10, 1])).toBeNull()
+    expect(geometry.segmentIntersection([0, 0], [10, 0], [5, 0], [15, 0])).toBeNull()
+  })
+
+  it("finds the closest point on a segment", () => {
+    expect(geometry.closestPointOnSegment([5, 3], [0, 0], [10, 0])).toEqual([5, 0])
+    expect(geometry.closestPointOnSegment([-4, 3], [0, 0], [10, 0])).toEqual([0, 0])
+    expect(geometry.closestPointOnSegment([14, -3], [0, 0], [10, 0])).toEqual([10, 0])
+    expect(geometry.closestPointOnSegment([1, 1], [2, 2], [2, 2])).toEqual([2, 2])
   })
 })
 
@@ -298,5 +356,37 @@ describe("smoothing and resampling", () => {
       [10, 2.5],
       [10, 5],
     ])
+  })
+})
+
+describe("tracePath", () => {
+  const recorder = () => {
+    const calls: string[] = []
+    return {
+      calls,
+      context: {
+        moveTo: (x: number, y: number) => calls.push(`M ${x} ${y}`),
+        lineTo: (x: number, y: number) => calls.push(`L ${x} ${y}`),
+        closePath: () => calls.push("Z"),
+      } as unknown as CanvasPath,
+    }
+  }
+
+  it("moves to the first point and draws lines to the rest", () => {
+    const { calls, context } = recorder()
+    geometry.tracePath(context, square)
+    expect(calls).toEqual(["M 0 0", "L 10 0", "L 10 10", "L 0 10"])
+  })
+
+  it("closes the path when asked", () => {
+    const { calls, context } = recorder()
+    geometry.tracePath(context, square, true)
+    expect(calls.at(-1)).toBe("Z")
+  })
+
+  it("does nothing for an empty path", () => {
+    const { calls, context } = recorder()
+    geometry.tracePath(context, [], true)
+    expect(calls).toEqual([])
   })
 })

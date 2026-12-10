@@ -80,6 +80,8 @@ const field = defineSketch({
 <script setup>
 import { createRandom, defineSketch } from "@canvascraft/core"
 
+import flow from "./randomness/flow"
+
 const field = defineSketch({
   settings: { background: "#1d2d44", animate: true, duration: 6 },
   sketch: () => {
@@ -113,6 +115,42 @@ const field = defineSketch({
     <Sketch :sketch="field" />
   </ClientOnly>
 </div>
+
+## Fractal noise
+
+Plain noise is smooth everywhere, which can look soft. Fractal noise adds several layers, each finer and fainter than
+the last, for the rough detail of hills, clouds and coastlines:
+
+```ts
+const height = random.fbm2D(x, y, { frequency: 0.003, octaves: 5 })
+```
+
+`octaves` is how many layers there are, and `frequency` sets the scale of the first one, like dividing the position
+above. `fbm3D` adds a third axis, which you can use for time.
+
+## Curl noise
+
+`random.curl2D(x, y)` gives a direction `[dx, dy]` instead of a value. The directions swirl around each other without
+ever bunching up, so lines that follow them flow like smoke or water:
+
+<div style="height: 360px">
+  <ClientOnly>
+    <Sketch :sketch="flow" />
+  </ClientOnly>
+</div>
+
+Each line above starts at a point from `poissonDisk` and takes 30 small steps along the curl:
+
+```ts
+const [dx, dy] = random.curl2D(x, y, 0, 0.004)
+const length = Math.hypot(dx, dy) || 1
+x += (dx / length) * 2
+y += (dy / length) * 2
+```
+
+The third argument is `z`: change it over time to animate the flow. The fourth is the frequency.
+
+<<< ./randomness/flow.ts
 
 ## Forks
 

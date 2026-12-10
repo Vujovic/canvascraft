@@ -65,6 +65,7 @@ it("exports the public API", () => {
       "resolveHotkeys",
       "smoothstep",
       "snapToPixel",
+      "textToPoints",
       "vec2",
       "voronoi",
       "wrap",

@@ -1,5 +1,12 @@
 # @canvascraft/panel
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @canvascraft/core@0.12.0
+
 ## 0.1.1
 
 ### Patch Changes

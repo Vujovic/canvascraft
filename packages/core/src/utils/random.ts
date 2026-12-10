@@ -1,6 +1,6 @@
 import { createNoise } from "./noise"
 
-// Seeded generator internals
+import type { FbmOptions } from "./noise"
 
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0
@@ -26,12 +26,11 @@ function hashSeed(seed: string | number): number {
 /**
  * A seeded random generator from `createRandom`. The same seed always gives the same sequence,
  * so the same seed gives the same piece. Every method can be passed around on its own: `points.map(random.value)`.
+ * The noise methods are seeded too, and calls to the other methods don't change them.
  */
 export interface Random {
   /** The seed this generator was created with. */
   readonly seed: string | number
-
-  // Numbers
 
   /** A number in `[0, 1)`, like `Math.random()`. */
   value: () => number
@@ -41,8 +40,6 @@ export interface Random {
   rangeFloor: (min: number, max?: number) => number
   /** A normally distributed number around `mean`, mostly within ±3 `std`. */
   gaussian: (mean?: number, std?: number) => number
-
-  // Choices
 
   /** `true` or `false`, equally likely. */
   boolean: () => boolean
@@ -59,8 +56,6 @@ export interface Random {
   /** A random item, with one weight per item: `pickWeighted(palette, [5, 2, 1])`. */
   pickWeighted: <T>(items: readonly T[], weights: readonly number[]) => T
 
-  // Points
-
   /** A uniform point inside a circle of `radius` around the origin. */
   insideCircle: (radius?: number) => [x: number, y: number]
   /** A uniform point on the edge of a circle of `radius`. */
@@ -69,8 +64,6 @@ export interface Random {
   insideSphere: (radius?: number) => [x: number, y: number, z: number]
   /** A uniform point on the surface of a sphere of `radius`. */
   onSphere: (radius?: number) => [x: number, y: number, z: number]
-
-  // Noise: seeded by this generator, and unaffected by the other methods
 
   /** 1D simplex noise in roughly `-amplitude..amplitude`. */
   noise1D: (x: number, frequency?: number, amplitude?: number) => number
@@ -85,8 +78,15 @@ export interface Random {
    * `radius` sets how much it changes over one loop. `frequency` scales `x` and `y` only.
    */
   loopNoise: (x: number, y: number, playhead: number, radius?: number, frequency?: number, amplitude?: number) => number
-
-  // Streams
+  /** Fractal 2D noise: layers of finer, fainter noise for terrain and clouds: `fbm2D(u, v, { octaves: 5 })`. */
+  fbm2D: (x: number, y: number, options?: FbmOptions) => number
+  /** Fractal 3D noise. Use `z` for time to animate a 2D field. */
+  fbm3D: (x: number, y: number, z: number, options?: FbmOptions) => number
+  /**
+   * Curl noise: a swirling direction `[x, y]` for particles that flow like smoke. Change `z` over time to animate it.
+   * `frequency` scales all three inputs and `amplitude` the result.
+   */
+  curl2D: (x: number, y: number, z?: number, frequency?: number, amplitude?: number) => [x: number, y: number]
 
   /**
    * An independent generator derived from this seed and `name`: `random.fork("stars")`.
@@ -114,7 +114,6 @@ export function createRandom(seed: string | number = randomSeed()): Random {
       target -= weights[i]!
       if (target < 0) return i
     }
-    // Only reached through float rounding at the very end: fall back to the last item that can be picked
     for (let i = weights.length - 1; i > 0; i--) if (weights[i]! > 0) return i
     return 0
   }
@@ -122,7 +121,6 @@ export function createRandom(seed: string | number = randomSeed()): Random {
   const random: Random = {
     seed,
 
-    // Numbers
     value: next,
     range,
     rangeFloor: (min, max) => Math.floor(range(min, max)),
@@ -132,7 +130,6 @@ export function createRandom(seed: string | number = randomSeed()): Random {
       return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
     },
 
-    // Choices
     boolean: () => next() < 0.5,
     chance: (probability = 0.5) => next() < probability,
     sign: () => (next() < 0.5 ? -1 : 1),
@@ -156,7 +153,6 @@ export function createRandom(seed: string | number = randomSeed()): Random {
       return items[weighted(weights)]!
     },
 
-    // Points
     insideCircle: (radius = 1) => {
       const r = radius * Math.sqrt(next())
       const angle = next() * Math.PI * 2
@@ -174,7 +170,6 @@ export function createRandom(seed: string | number = randomSeed()): Random {
       return [Math.cos(angle) * r * radius, Math.sin(angle) * r * radius, z * radius]
     },
 
-    // Noise
     noise1D: (x, frequency = 1, amplitude = 1) => amplitude * noise.noise1D(x * frequency),
     noise2D: (x, y, frequency = 1, amplitude = 1) => amplitude * noise.noise2D(x * frequency, y * frequency),
     noise3D: (x, y, z, frequency = 1, amplitude = 1) =>
@@ -183,8 +178,13 @@ export function createRandom(seed: string | number = randomSeed()): Random {
       amplitude * noise.noise4D(x * frequency, y * frequency, z * frequency, w * frequency),
     loopNoise: (x, y, playhead, radius = 1, frequency = 1, amplitude = 1) =>
       amplitude * noise.loopNoise(x * frequency, y * frequency, playhead, radius),
+    fbm2D: noise.fbm2D,
+    fbm3D: noise.fbm3D,
+    curl2D: (x, y, z = 0, frequency = 1, amplitude = 1) => {
+      const [dx, dy] = noise.curl2D(x * frequency, y * frequency, z * frequency)
+      return [dx * amplitude, dy * amplitude]
+    },
 
-    // Streams
     fork: (name) => createRandom(`${seed}/${name}`),
   }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { createRandom, randomSeed } from "./random"
 
 describe("createRandom", () => {
@@ -76,6 +77,22 @@ describe("random additions", () => {
       expect(Math.abs(random.noise1D(i * 0.173))).toBeLessThanOrEqual(1.05)
       expect(Math.abs(random.noise4D(i * 0.37, i * 0.11, i * 0.05, i * 0.23))).toBeLessThanOrEqual(1.05)
     }
+  })
+
+  it("has seeded fractal noise", () => {
+    const a = createRandom("fbm")
+    const b = createRandom("fbm")
+    b.value()
+    expect(a.fbm2D(0.3, 0.7)).toBe(b.fbm2D(0.3, 0.7))
+    expect(a.fbm3D(0.3, 0.7, 0.2, { octaves: 1 })).toBe(a.noise3D(0.3, 0.7, 0.2))
+  })
+
+  it("scales curl noise by frequency and amplitude", () => {
+    const random = createRandom("curl")
+    const [x, y] = random.curl2D(0.3, 0.7, 0.2)
+    const [sx, sy] = random.curl2D(0.15, 0.35, 0.1, 2, 3)
+    expect(sx).toBeCloseTo(x * 3)
+    expect(sy).toBeCloseTo(y * 3)
   })
 
   it("noise4D is continuous", () => {

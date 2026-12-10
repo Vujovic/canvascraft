@@ -9,6 +9,43 @@ export type Box = readonly [min: Vec2, max: Vec2]
 /** A point the geometry helpers return. Unlike `Vec2` it isn't readonly, so you can change it in place. */
 export type Point = [x: number, y: number]
 
+/**
+ * A regular polygon with `sides` corners on a circle of `radius`. The first corner sits at `angle`
+ * (default: straight up), and the rest follow clockwise on the canvas.
+ *
+ * @example
+ * const hexagon = geometry.polygon([width / 2, height / 2], 100, 6)
+ */
+export function polygon(center: Vec2, radius: number, sides: number, angle = -Math.PI / 2): Point[] {
+  if (!Number.isInteger(sides) || sides < 3)
+    throw new Error(`[canvascraft] polygon() needs 3 or more whole sides, got ${sides}`)
+  return Array.from({ length: sides }, (_, i) => onCircle(center, radius, angle + (i / sides) * Math.PI * 2))
+}
+
+/**
+ * A star with `points` tips on the `outer` radius and the dips between them on the `inner` radius.
+ * The first tip sits at `angle` (default: straight up).
+ *
+ * @example
+ * const star = geometry.star([width / 2, height / 2], 100, 40, 5)
+ */
+export function star(center: Vec2, outer: number, inner: number, points: number, angle = -Math.PI / 2): Point[] {
+  if (!Number.isInteger(points) || points < 2)
+    throw new Error(`[canvascraft] star() needs 2 or more whole points, got ${points}`)
+  return Array.from({ length: points * 2 }, (_, i) =>
+    onCircle(center, i % 2 === 0 ? outer : inner, angle + (i / (points * 2)) * Math.PI * 2),
+  )
+}
+
+/**
+ * A circle as a polygon of `segments` points, starting on the right and running clockwise on the canvas.
+ * Use it where you need points, such as hatching, clipping or plotting; for plain drawing, `context.arc` is smoother.
+ *
+ * @example
+ * const ring = geometry.circle([width / 2, height / 2], 100, 128)
+ */
+export const circle = (center: Vec2, radius: number, segments = 64): Point[] => polygon(center, radius, segments, 0)
+
 /** The smallest box containing every point: `[[minX, minY], [maxX, maxY]]`. Throws on an empty list. */
 export function bounds(points: Path): [min: Point, max: Point] {
   if (points.length === 0) throw new Error("[canvascraft] bounds() needs at least one point")
@@ -51,6 +88,39 @@ export function pointInPolygon(point: Vec2, polygon: Path) {
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
   }
   return inside
+}
+
+/**
+ * Where segment a→b crosses segment c→d, or `null` when they don't touch.
+ * Parallel segments give `null`, even when they overlap.
+ *
+ * @example
+ * const hit = geometry.segmentIntersection(ray[0], ray[1], wall[0], wall[1])
+ * if (hit) context.arc(hit[0], hit[1], 4, 0, Math.PI * 2)
+ */
+export function segmentIntersection(a: Vec2, b: Vec2, c: Vec2, d: Vec2): Point | null {
+  const r = sub(b, a)
+  const s = sub(d, c)
+  const denominator = cross(r, s)
+  if (denominator === 0) return null
+  const ac = sub(c, a)
+  const t = cross(ac, s) / denominator
+  const u = cross(ac, r) / denominator
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null
+  return lerp(a, b, t)
+}
+
+/**
+ * The point on segment a→b nearest to `point`. Use `vec2.distance(point, nearest)` for how far away it is.
+ *
+ * @example
+ * const nearest = geometry.closestPointOnSegment(pointer, a, b)
+ */
+export function closestPointOnSegment(point: Vec2, a: Vec2, b: Vec2): Point {
+  const ab = sub(b, a)
+  const lengthSq = dot(ab, ab)
+  if (lengthSq === 0) return [a[0], a[1]]
+  return lerp(a, b, Math.min(1, Math.max(0, dot(sub(point, a), ab) / lengthSq)))
 }
 
 /** Whether `a`, `b` and `c` lie on one line, within `epsilon` (an area, in your units squared). */
@@ -290,6 +360,29 @@ export function resample(path: Path, spacing: number): Point[] {
   }
   return out
 }
+
+/**
+ * Adds a path to the context's current path: `moveTo` the first point, `lineTo` the rest, and
+ * `closePath` when `closed`. Call `beginPath()` first, then `fill()` or `stroke()`.
+ * Also works with a `Path2D`.
+ *
+ * @example
+ * context.beginPath()
+ * geometry.tracePath(context, triangle, true)
+ * context.fill()
+ */
+export function tracePath(context: CanvasPath, path: Path, closed = false) {
+  const [first, ...rest] = path
+  if (!first) return
+  context.moveTo(first[0], first[1])
+  for (const [x, y] of rest) context.lineTo(x, y)
+  if (closed) context.closePath()
+}
+
+const onCircle = (center: Vec2, radius: number, angle: number): Point => [
+  center[0] + Math.cos(angle) * radius,
+  center[1] + Math.sin(angle) * radius,
+]
 
 function catmullRomSpan(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, u: number): [point: Point, tangent: Point] {
   const knot = (a: Vec2, b: Vec2) => Math.max(Math.sqrt(distance(a, b)), 1e-6)
