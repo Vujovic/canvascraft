@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
+
 import * as geometry from "./geometry"
+
 import type { Box, Path } from "./geometry"
 
 const square: Path = [
@@ -172,6 +174,71 @@ describe("hatching", () => {
     const lines = geometry.hatchPolygon(square, Math.PI / 4, 1)
     expect(lines.length).toBeGreaterThan(10)
     for (const [a, b] of lines) expect(Math.abs(b[1] - a[1] - (b[0] - a[0]))).toBeLessThan(1e-9)
+  })
+})
+
+describe("curves", () => {
+  const [a, b, c, d] = [
+    [0, 0],
+    [0, 10],
+    [10, 10],
+    [10, 0],
+  ] as const
+
+  it("bezierPoint starts and ends on the end points and matches the formula in between", () => {
+    expect(geometry.bezierPoint(a, b, c, d, 0)).toEqual([0, 0])
+    expect(geometry.bezierPoint(a, b, c, d, 1)).toEqual([10, 0])
+    expect(geometry.bezierPoint(a, b, c, d, 0.5)).toEqual([5, 7.5])
+  })
+
+  it("bezierTangent points along the control handles at the ends", () => {
+    expect(geometry.bezierTangent(a, b, c, d, 0)).toEqual([0, 30])
+    expect(geometry.bezierTangent(a, b, c, d, 0.5)).toEqual([15, 0])
+    expect(geometry.bezierTangent(a, b, c, d, 1)).toEqual([0, -30])
+  })
+
+  it("bezierTangent matches the slope between nearby points", () => {
+    const h = 1e-6
+    const [x0, y0] = geometry.bezierPoint(a, b, c, d, 0.3 - h)
+    const [x1, y1] = geometry.bezierPoint(a, b, c, d, 0.3 + h)
+    const [tx, ty] = geometry.bezierTangent(a, b, c, d, 0.3)
+    expect(tx).toBeCloseTo((x1 - x0) / (2 * h), 4)
+    expect(ty).toBeCloseTo((y1 - y0) / (2 * h), 4)
+  })
+})
+
+describe("catmull-rom spans", () => {
+  const [a, b, c, d] = [
+    [0, 0],
+    [10, 10],
+    [25, 5],
+    [30, 20],
+  ] as const
+
+  it("curvePoint runs from the second point to the third", () => {
+    expect(geometry.curvePoint(a, b, c, d, 0)).toEqual([10, 10])
+    expect(geometry.curvePoint(a, b, c, d, 1)).toEqual([25, 5])
+    expect(geometry.curvePoint([0, 0], [10, 0], [20, 0], [30, 0], 0.5)).toEqual([15, 0])
+  })
+
+  it("curvePoint lands on the line catmullRom draws", () => {
+    const drawn = geometry.catmullRom([a, b, c, d], 4)
+    expect(geometry.curvePoint(a, b, c, d, 0.25)).toEqual(drawn[5])
+    expect(geometry.curvePoint(a, b, c, d, 0.5)).toEqual(drawn[6])
+  })
+
+  it("curveTangent matches the slope between nearby points", () => {
+    const [sx, sy] = geometry.curveTangent([0, 0], [10, 0], [20, 0], [30, 0], 0.5)
+    expect(sx).toBeCloseTo(10)
+    expect(sy).toBeCloseTo(0)
+    const h = 1e-6
+    for (const t of [0, 0.3, 0.8, 1]) {
+      const [x0, y0] = geometry.curvePoint(a, b, c, d, t - h)
+      const [x1, y1] = geometry.curvePoint(a, b, c, d, t + h)
+      const [tx, ty] = geometry.curveTangent(a, b, c, d, t)
+      expect(tx).toBeCloseTo((x1 - x0) / (2 * h), 4)
+      expect(ty).toBeCloseTo((y1 - y0) / (2 * h), 4)
+    }
   })
 })
 

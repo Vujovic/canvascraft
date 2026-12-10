@@ -1,26 +1,36 @@
 import { describe, expect, expectTypeOf, it } from "vitest"
+
 import {
   clamp,
   damp,
+  dampArray,
   degToRad,
   fract,
   inverseLerp,
   lerp,
+  lerpAngle,
+  lerpArray,
+  lerpFrames,
+  linspace,
   mapRange,
+  mod,
   pingPong,
   radToDeg,
   smoothstep,
-  mod,
   wrap,
-  linspace,
-  lerpArray,
-  dampArray,
-  lerpFrames,
 } from "./math"
 
 describe("math", () => {
   it("clamps to 0..1 by default", () => {
     expect([clamp(-1), clamp(0.5), clamp(2), clamp(5, 0, 10)]).toEqual([0, 0.5, 1, 5])
+  })
+
+  it("lerpAngle takes the short way round", () => {
+    expect(lerpAngle(0, Math.PI / 2, 0.5)).toBeCloseTo(Math.PI / 4)
+    expect(lerpAngle(degToRad(350), degToRad(10), 0.5)).toBeCloseTo(2 * Math.PI)
+    expect(radToDeg(lerpAngle(degToRad(10), degToRad(350), 0.5))).toBeCloseTo(0)
+    expect(lerpAngle(0, 4 * Math.PI + 0.5, 1)).toBeCloseTo(0.5)
+    expect(lerpAngle(1, 2, 0)).toBe(1)
   })
 
   it("lerp and inverseLerp are inverses, and a zero range gives 0", () => {

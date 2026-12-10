@@ -16,7 +16,7 @@ three helpers for this:
 | `voronoi(points, box)`           | One cell per point: the area closer to it than any other |
 | `relax(points, box, iterations)` | The same points, spread out more evenly                  |
 
-They work with any list of `[x, y]` points, and pair well with [`poissonDisk`](./helpers#sampling).
+They work with any list of `[x, y]` points, and pair well with [`poissonDisk`](./shapes#sampling).
 
 ## Delaunay triangulation
 
@@ -81,7 +81,7 @@ cells[3] // the polygon around points[3], as [x, y] points
 ```
 
 `box` is the area to fill, as `[[0, 0], [width, height]]` for the whole canvas. Cells at the edge are cut off at the
-box, so every cell is a closed polygon you can fill, stroke or [hatch](./helpers#geometry).
+box, so every cell is a closed polygon you can fill, stroke or [hatch](./shapes#geometry).
 
 The cells and the triangles are two views of the same thing: two points are Delaunay neighbours exactly when their
 cells share a border. That's how `voronoi` works under the hood, and it's why the sketch above can draw both. If you

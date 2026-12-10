@@ -27,8 +27,18 @@ export default defineConfig({
             { text: "Randomness and noise", link: "/guide/randomness" },
             { text: "Params", link: "/guide/params" },
             { text: "Export and recording", link: "/guide/export" },
+            { text: "Colour", link: "/guide/colour" },
+          ],
+        },
+        {
+          text: "Maths",
+          items: [
             { text: "Helpers", link: "/guide/helpers" },
+            { text: "Numbers and easing", link: "/guide/numbers" },
+            { text: "Vectors and curves", link: "/guide/vectors" },
+            { text: "Shapes and paths", link: "/guide/shapes" },
             { text: "Triangles and cells", link: "/guide/meshes" },
+            { text: "Finding neighbours", link: "/guide/neighbours" },
           ],
         },
         {

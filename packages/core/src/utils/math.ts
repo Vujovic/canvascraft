@@ -1,5 +1,3 @@
-// Clamping and wrapping
-
 /** Limits `value` to `[min, max]`, 0 to 1 by default: `clamp(1.5) === 1`. */
 export const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value))
 
@@ -12,10 +10,17 @@ export const wrap = (value: number, min: number, max: number) => (min === max ? 
 /** The fractional part, always in `[0, 1)`: `fract(1.25) === 0.25`, `fract(-0.25) === 0.75`. */
 export const fract = (x: number) => x - Math.floor(x)
 
-// Interpolation
-
 /** Linear interpolation from `a` (t = 0) to `b` (t = 1). `t` outside 0..1 extrapolates. */
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+/**
+ * Interpolates between two angles in radians the short way round: from 350° to 10°, it goes through 0°,
+ * not back through 180°. `lerpAngle(0, Math.PI / 2, 0.5) === Math.PI / 4`.
+ */
+export const lerpAngle = (a: number, b: number, t: number) => {
+  const delta = wrap(b - a, -Math.PI, Math.PI)
+  return a + delta * t
+}
 
 /** The inverse of `lerp`: where `value` sits between `a` and `b`, as 0..1. Returns 0 when `a === b`. */
 export const inverseLerp = (a: number, b: number, value: number) => (a === b ? 0 : (value - a) / (b - a))
@@ -72,8 +77,6 @@ export function lerpFrames(frames: readonly (number | readonly number[])[], t: n
   throw new Error("[canvascraft] lerpFrames() frames must be all numbers or all arrays")
 }
 
-// Animation
-
 /** Goes 0 → 1 → 0 as `t` goes 0 → 0.5 → 1, and repeats. Pass `playhead` for a seamless loop. */
 export const pingPong = (t: number) => 1 - Math.abs(1 - 2 * fract(t))
 
@@ -87,8 +90,6 @@ export const damp = (current: number, target: number, lambda: number, deltaTime:
 /** `damp` per component. */
 export const dampArray = <T extends readonly number[]>(a: T, b: T, lambda: number, deltaTime: number) =>
   zipWith(a, b, (x, y) => damp(x, y, lambda, deltaTime))
-
-// Sequences and angles
 
 /** `count` evenly spaced values from 0 to 1. With `endpoint`, the last one is exactly 1. */
 export const linspace = (count: number, endpoint = false) =>

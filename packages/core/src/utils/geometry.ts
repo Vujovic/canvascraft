@@ -1,10 +1,4 @@
-// Polylines and polygons as arrays of `Vec2` points. Import as a namespace: `geometry.hatchPolygon(shape, 0.5, 0.2)`.
-// A path is open; a polygon is closed implicitly (its last point connects back to the first).
-// Every function returns new arrays, so nothing is changed in place.
-
-import { cross, distance, dot, lerp, sub, type Vec2 } from "./vec2"
-
-// Types
+import { add, cross, distance, dot, lerp, scale, sub, type Vec2 } from "./vec2"
 
 /** A list of points: a polyline, or a polygon when closed. */
 export type Path = readonly Vec2[]
@@ -14,8 +8,6 @@ export type Box = readonly [min: Vec2, max: Vec2]
 
 /** A point the geometry helpers return. Unlike `Vec2` it isn't readonly, so you can change it in place. */
 export type Point = [x: number, y: number]
-
-// Measuring
 
 /** The smallest box containing every point: `[[minX, minY], [maxX, maxY]]`. Throws on an empty list. */
 export function bounds(points: Path): [min: Point, max: Point] {
@@ -61,8 +53,6 @@ export function pointInPolygon(point: Vec2, polygon: Path) {
   return inside
 }
 
-// Cleanup
-
 /** Whether `a`, `b` and `c` lie on one line, within `epsilon` (an area, in your units squared). */
 export const arePointsCollinear = (a: Vec2, b: Vec2, c: Vec2, epsilon = 1e-9) =>
   Math.abs(cross(sub(b, a), sub(c, a))) <= epsilon
@@ -95,8 +85,6 @@ export function removeCollinearPoints(path: Path, epsilon = 1e-9): Point[] {
   out.push([last[0], last[1]])
   return out
 }
-
-// Clipping
 
 /** Cuts polylines to the parts inside `box`. A line that leaves and re-enters becomes several lines. */
 export const clipPolylinesToBox = (lines: readonly Path[], box: Box) =>
@@ -134,8 +122,6 @@ export function clipPolygonToBox(polygon: Path, box: Box): Point[] {
   return output
 }
 
-// Hatching
-
 /**
  * Parallel lines at `angle` (radians), `spacing` apart, filling `box`. Each line is a two-point segment.
  * Lines are centred on the box, so the pattern stays put when the box grows.
@@ -165,7 +151,6 @@ export function hatchPolygon(shape: Path | readonly Path[], angle: number, spaci
   const rings = isRingList(shape) ? shape : [shape]
   const cos = Math.cos(angle)
   const sin = Math.sin(angle)
-  // Rotate so the hatch lines run horizontally, scan, then rotate back
   const toLocal = ([x, y]: Vec2): Point => [x * cos + y * sin, -x * sin + y * cos]
   const toWorld = ([x, y]: Vec2): Point => [x * cos - y * sin, x * sin + y * cos]
   const local = rings.map((ring) => ring.map(toLocal))
@@ -192,8 +177,6 @@ export function hatchPolygon(shape: Path | readonly Path[], angle: number, spaci
   }
   return segments
 }
-
-// Smoothing
 
 /**
  * Rounds corners by cutting each one, `iterations` times (Chaikin's algorithm). Open paths keep their end points.
@@ -222,7 +205,6 @@ export function chaikin(path: Path, iterations = 1, closed = false): Point[] {
 export function catmullRom(points: Path, segments = 8, closed = false): Point[] {
   const n = points.length
   if (n < 3) return points.map(([x, y]) => [x, y])
-  // Open curves get a mirrored phantom point at each end, so the curve starts and ends on the real points
   const mirror = (a: Vec2, b: Vec2): Vec2 => [2 * a[0] - b[0], 2 * a[1] - b[1]]
   const at = (i: number): Vec2 => {
     if (closed) return points[((i % n) + n) % n]!
@@ -234,26 +216,57 @@ export function catmullRom(points: Path, segments = 8, closed = false): Point[] 
   const spans = closed ? n : n - 1
   for (let i = 0; i < spans; i++) {
     const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
-    const knot = (a: Vec2, b: Vec2) => Math.max(Math.sqrt(distance(a, b)), 1e-6)
-    const t1 = knot(p0, p1)
-    const t2 = t1 + knot(p1, p2)
-    const t3 = t2 + knot(p2, p3)
-    for (let j = 0; j < segments; j++) {
-      const t = t1 + ((t2 - t1) * j) / segments
-      const a1 = lerp(p0, p1, t / t1)
-      const a2 = lerp(p1, p2, (t - t1) / (t2 - t1))
-      const a3 = lerp(p2, p3, (t - t2) / (t3 - t2))
-      const b1 = lerp(a1, a2, t / t2)
-      const b2 = lerp(a2, a3, (t - t1) / (t3 - t1))
-      out.push(lerp(b1, b2, (t - t1) / (t2 - t1)))
-    }
+    for (let j = 0; j < segments; j++) out.push(curvePoint(p0, p1, p2, p3, j / segments))
   }
   const end = closed ? points[0]! : points[n - 1]!
   out.push([end[0], end[1]])
   return out
 }
 
-// Resampling
+/**
+ * The point at `t` (0 to 1) on one span of a Catmull–Rom curve: the curve runs from `b` (t = 0) to `c` (t = 1),
+ * and `a` and `d` are the points before and after, which shape how it bends. It's the same centripetal curve that
+ * `catmullRom()` draws, so points you place with it sit exactly on that line:
+ * `curvePoint([0, 0], [10, 0], [20, 0], [30, 0], 0.5)` gives `[15, 0]`.
+ */
+export const curvePoint = (a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Point => catmullRomSpan(a, b, c, d, t)[0]
+
+/**
+ * The direction of the Catmull–Rom span from `curvePoint` at `t`, as a vector whose length is the curve's speed there.
+ * `vec2.angle(tangent)` turns a shape to follow the curve, and `vec2.rotate(tangent, Math.PI / 2)` gives the normal:
+ * `curveTangent([0, 0], [10, 0], [20, 0], [30, 0], 0.5)` gives `[10, 0]`.
+ */
+export const curveTangent = (a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Point => catmullRomSpan(a, b, c, d, t)[1]
+
+/**
+ * The point at `t` (0 to 1) on a cubic Bézier curve from `a` to `d`, with control points `b` and `c`.
+ * It's the same curve as `context.moveTo(...a)` then `context.bezierCurveTo(...b, ...c, ...d)`:
+ * `bezierPoint([0, 0], [0, 10], [10, 10], [10, 0], 0.5)` gives `[5, 7.5]`.
+ */
+export function bezierPoint(a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Point {
+  const u = 1 - t
+  const wa = u * u * u
+  const wb = 3 * u * u * t
+  const wc = 3 * u * t * t
+  const wd = t * t * t
+  return [wa * a[0] + wb * b[0] + wc * c[0] + wd * d[0], wa * a[1] + wb * b[1] + wc * c[1] + wd * d[1]]
+}
+
+/**
+ * The direction of the cubic Bézier from `bezierPoint` at `t`, as a vector whose length is the curve's speed there.
+ * `vec2.angle(tangent)` turns a shape to follow the curve, and `vec2.rotate(tangent, Math.PI / 2)` gives the normal:
+ * `bezierTangent([0, 0], [0, 10], [10, 10], [10, 0], 0.5)` gives `[15, 0]`.
+ */
+export function bezierTangent(a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Point {
+  const u = 1 - t
+  const wa = 3 * u * u
+  const wb = 6 * u * t
+  const wc = 3 * t * t
+  return [
+    wa * (b[0] - a[0]) + wb * (c[0] - b[0]) + wc * (d[0] - c[0]),
+    wa * (b[1] - a[1]) + wb * (c[1] - b[1]) + wc * (d[1] - c[1]),
+  ]
+}
 
 /**
  * Points every `spacing` along a path, starting at its first point: for dashes, stippling along a line,
@@ -278,7 +291,26 @@ export function resample(path: Path, spacing: number): Point[] {
   return out
 }
 
-// Internals
+function catmullRomSpan(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, u: number): [point: Point, tangent: Point] {
+  const knot = (a: Vec2, b: Vec2) => Math.max(Math.sqrt(distance(a, b)), 1e-6)
+  const t1 = knot(p0, p1)
+  const t2 = t1 + knot(p1, p2)
+  const t3 = t2 + knot(p2, p3)
+  const t = t1 + (t2 - t1) * u
+  const a1 = lerp(p0, p1, t / t1)
+  const a2 = lerp(p1, p2, (t - t1) / (t2 - t1))
+  const a3 = lerp(p2, p3, (t - t2) / (t3 - t2))
+  const b1 = lerp(a1, a2, t / t2)
+  const b2 = lerp(a2, a3, (t - t1) / (t3 - t1))
+  const point = lerp(b1, b2, (t - t1) / (t2 - t1))
+  const da1 = scale(sub(p1, p0), 1 / t1)
+  const da2 = scale(sub(p2, p1), 1 / (t2 - t1))
+  const da3 = scale(sub(p3, p2), 1 / (t3 - t2))
+  const db1 = add(scale(sub(a2, a1), 1 / t2), lerp(da1, da2, t / t2))
+  const db2 = add(scale(sub(a3, a2), 1 / (t3 - t1)), lerp(da2, da3, (t - t1) / (t3 - t1)))
+  const dPoint = add(scale(sub(b2, b1), 1 / (t2 - t1)), lerp(db1, db2, (t - t1) / (t2 - t1)))
+  return [point, scale(dPoint, t2 - t1)]
+}
 
 const checkSpacing = (spacing: number) => {
   if (!(spacing > 0)) throw new Error("[canvascraft] spacing must be above 0")

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest"
+
 import * as core from "./index"
 
 it("exports the public API", () => {
@@ -9,8 +10,10 @@ it("exports the public API", () => {
       "color",
       "convert",
       "createNoise",
+      "createQuadtree",
       "createRandom",
       "createSketch",
+      "createSpatialHash",
       "damp",
       "dampArray",
       "defineSketch",
@@ -45,6 +48,7 @@ it("exports the public API", () => {
       "grid",
       "inverseLerp",
       "lerp",
+      "lerpAngle",
       "lerpArray",
       "lerpFrames",
       "linear",
