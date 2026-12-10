@@ -51,6 +51,7 @@ export default defineConfig({
           items: [
             { text: "Print and units", link: "/guide/print" },
             { text: "WebGL", link: "/guide/webgl" },
+            { text: "three.js", link: "/guide/three" },
           ],
         },
       ],
