@@ -385,16 +385,18 @@ describe("playback row", () => {
     const panel = createPanel(manager, { collapsed: false })
     const [play] = row(panel).querySelectorAll("button")
 
-    expect(row(panel).textContent).toBe("Play1 / 20")
+    expect(row(panel).textContent).toBe("1 / 20")
+    expect(play!.getAttribute("aria-label")).toBe("Play")
     play!.click()
     expect(manager.props.playing).toBe(true)
-    await vi.waitFor(() => expect(row(panel).textContent).toMatch(/^Pause\d+ \/ 20$/))
+    expect(play!.getAttribute("aria-label")).toBe("Pause")
+    await vi.waitFor(() => expect(row(panel).textContent).toMatch(/^\d+ \/ 20$/))
     play!.click()
     expect(manager.props.playing).toBe(false)
     manager.destroy()
   })
 
-  it("the time slider pauses and seeks", async () => {
+  it("the time slider seeks, and plays on from there when it was playing", async () => {
     const manager = await createSketch(mount(), () => () => {}, { ...loop, playing: true })
     const panel = createPanel(manager, { collapsed: false })
     const time = row(panel).querySelector("input")!
@@ -403,7 +405,45 @@ describe("playback row", () => {
     time.value = "1"
     time.dispatchEvent(new Event("input"))
     expect(manager.props.playing).toBe(false)
-    await vi.waitFor(() => expect(row(panel).textContent).toBe("Play11 / 20"))
+    expect(manager.props.frame).toBe(10)
+
+    time.dispatchEvent(new Event("change"))
+    expect(manager.props.playing).toBe(true)
+    expect(manager.props.time).toBeGreaterThanOrEqual(1)
+    manager.destroy()
+  })
+
+  it("the repeat toggle turns loop off and on", async () => {
+    const manager = await createSketch(mount(), () => () => {}, loop)
+    const panel = createPanel(manager, { collapsed: false })
+    const repeat = row(panel).querySelector<HTMLButtonElement>("[aria-label=Repeat]")!
+
+    expect(repeat.getAttribute("aria-pressed")).toBe("true")
+    repeat.click()
+    expect(manager.props.settings.loop).toBe(false)
+    expect(repeat.getAttribute("aria-pressed")).toBe("false")
+    repeat.click()
+    expect(manager.props.settings.loop).toBe(true)
+    manager.destroy()
+  })
+
+  it("has no repeat toggle without a duration", async () => {
+    const manager = await createSketch(mount(), () => () => {}, { animate: true })
+    const panel = createPanel(manager, { collapsed: false })
+    expect(row(panel).querySelector<HTMLElement>("[aria-label=Repeat]")!.style.display).toBe("none")
+    manager.destroy()
+  })
+
+  it("the time slider keeps a paused sketch paused", async () => {
+    const manager = await createSketch(mount(), () => () => {}, loop)
+    const panel = createPanel(manager, { collapsed: false })
+    const time = row(panel).querySelector("input")!
+
+    time.value = "1"
+    time.dispatchEvent(new Event("input"))
+    time.dispatchEvent(new Event("change"))
+    expect(manager.props.playing).toBe(false)
+    await vi.waitFor(() => expect(row(panel).textContent).toBe("11 / 20"))
     manager.destroy()
   })
 })

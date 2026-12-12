@@ -18,4 +18,6 @@ export interface SketchState<T extends ContextType = "2d", P extends ParamSchema
   settings: SketchSettings<T>
   /** The hooks the sketch function returned. Replaced by `reload()`. */
   hooks: SketchHooks<T, P>
+  /** The length of the decoded `settings.audio`, in seconds. The duration when `settings.duration` isn't set. */
+  trackDuration?: number
 }

@@ -45,6 +45,71 @@ export interface SketchPointer {
 }
 
 /**
+ * Where a sketch's audio comes from: a URL, a `File` or `Blob` (such as one from a file input), or `"microphone"`
+ * for live input. The browser asks for permission to use the microphone.
+ *
+ * @example
+ * defineSketch({ animate: true, audio: "/track.mp3" }, () => () => {})
+ * defineSketch({ animate: true, audio: "microphone" }, () => () => {})
+ */
+export type AudioSource = "microphone" | (string & {}) | Blob
+
+/**
+ * How loud the sketch's audio is at the current `time`. Every number goes from 0 (silent) to 1, and the values for a
+ * given time are always the same, so they also work while paused, after a seek and in recordings.
+ *
+ * @example
+ * const render: RenderFn = ({ context, width, height, audio }) => {
+ *   context.beginPath()
+ *   context.arc(width / 2, height / 2, 50 + audio.bass * 200, 0, Math.PI * 2)
+ *   context.fill()
+ * }
+ */
+export interface SketchAudio {
+  /**
+   * `"none"` without `settings.audio`, `"loading"` while the track decodes, then `"ready"`, or `"error"` if it failed.
+   * `"blocked"` while the browser keeps the sound off until the person clicks or presses a key: the values still
+   * follow the time, and the sound comes in on the next click or key press.
+   */
+  state: "none" | "loading" | "ready" | "blocked" | "error"
+  /** The track's length in seconds, or `0` until it's ready. */
+  duration: number
+  /** Overall loudness. Most music sits around `0.2` to `0.5`. */
+  level: number
+  /** Loudness from 20 to 250 Hz: kick drums and bass lines. */
+  bass: number
+  /** Loudness from 250 to 2,000 Hz: voices and most instruments. */
+  mid: number
+  /** Loudness from 2,000 to 16,000 Hz: hi-hats, cymbals and air. */
+  treble: number
+  /** Loudness per frequency, low to high, in 1024 bins about 21.5 Hz wide (a bit wider from some microphones). */
+  spectrum: Readonly<Float32Array>
+  /** The last 2048 samples, from -1 to 1, for drawing the wave itself. */
+  waveform: Readonly<Float32Array>
+}
+
+/**
+ * Controls for the sketch's audio, as `manager.audio`. Volume and mute only change what you hear, not `props.audio`,
+ * which always measures the source itself.
+ *
+ * @example
+ * manager.audio.volume = 0.5
+ * manager.audio.muted = true
+ * await manager.audio.setSource(fileInput.files[0])
+ */
+export interface AudioControls {
+  /** Playback volume, `0` or more; `1` plays the track as it is. Default: `1`. */
+  volume: number
+  /** Silences playback without changing `volume`. Default: `false`. */
+  muted: boolean
+  /**
+   * Switches to another source, or to none, like `manager.update({ audio })`, and resolves once it's ready. A source
+   * that fails to load resolves too: check `props.audio.state`, and `onError` gets the error.
+   */
+  setSource(source: AudioSource | undefined): Promise<void>
+}
+
+/**
  * What every hook receives. Sizes are in the sketch's `units`; the context is already scaled to them.
  *
  * @example
@@ -92,6 +157,8 @@ export interface SketchProps<T extends ContextType = "2d", P extends ParamSchema
 
   /** The pointer over the canvas. A still sketch whose render reads it redraws when it moves. */
   pointer: Readonly<SketchPointer>
+  /** The sketch's audio at the current `time`. All zeros without `settings.audio`. */
+  audio: Readonly<SketchAudio>
 
   /** Seconds since the start of the loop. */
   time: number
@@ -212,13 +279,20 @@ export interface SketchSettings<T extends ContextType = "2d"> {
    */
   supersample?: number
 
+  /**
+   * A track that plays along with the sketch, following play, pause, seek and looping, and that `props.audio`
+   * measures. Without a `duration`, the track's length becomes the duration. `"microphone"` measures live input
+   * instead: it isn't played back, doesn't follow the time, and can't be recorded. Default: none.
+   */
+  audio?: AudioSource
+
   /** Run the animation loop. Default: `false`. */
   animate?: boolean
   /** Start playing when `animate` is on. Default: `true`. */
   playing?: boolean
   /** Frames per second, for the loop and for recordings. Default: `60`. */
   fps?: number
-  /** Loop length in seconds. Needed for `playhead` and `record()`. Default: none. */
+  /** Loop length in seconds. Needed for `playhead` and `record()`. Default: none, or the length of `audio`. */
   duration?: number
   /** Start over at the end; `false` stops instead. Default: `true`. */
   loop?: boolean

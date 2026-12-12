@@ -1,5 +1,24 @@
 # @canvascraft/core
 
+## 0.14.0
+
+### Minor Changes
+
+- Audio support. `settings.audio` takes a URL, a `File` or `Blob`, or `"microphone"`:
+
+  - A track plays along with the sketch and follows play, pause, seek and looping. While it plays, the sketch takes its
+    time from the audio clock, so picture and sound stay in sync, with the output latency taken into account. Without a
+    `duration`, the track's length becomes the duration.
+  - `props.audio` gives `level`, `bass`, `mid`, `treble` (0 to 1), `spectrum`, `waveform`, `state` and `duration`. For
+    tracks the values come from the decoded file at the current `time`, so they are the same on every run and also work
+    while paused, after a seek and in recordings.
+  - Browsers keep sound off until the first click or key press. Until then `audio.state` is `"blocked"`, and the sound
+    comes in, in sync, on the next click or key press.
+  - `"microphone"` measures live input without playing it back. `record()` with the microphone throws.
+  - `manager.audio` has `volume`, `muted` and `setSource(source)`.
+
+  The guide has a new Audio page.
+
 ## 0.13.0
 
 ### Minor Changes

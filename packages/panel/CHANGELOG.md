@@ -1,5 +1,22 @@
 # @canvascraft/panel
 
+## 0.2.0
+
+### Minor Changes
+
+- The playback row gets new controls and a cleaner look:
+
+  - Sketches with audio show the time as minutes and seconds and get a speaker button. It opens a vertical volume slider
+    with a mute button, and turns the sound on while the browser keeps it off.
+  - A repeat toggle turns `settings.loop` off and on, for sketches with a `duration`.
+  - Play and pause are icon buttons.
+  - Dragging the timeline no longer leaves a playing sketch paused: it plays on from where you let go.
+
+### Patch Changes
+
+- Updated dependencies
+  - @canvascraft/core@0.14.0
+
 ## 0.1.3
 
 ### Patch Changes

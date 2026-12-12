@@ -24,6 +24,7 @@ export default defineConfig({
             { text: "Getting started", link: "/guide/getting-started" },
             { text: "Sketches", link: "/guide/sketches" },
             { text: "Animation", link: "/guide/animation" },
+            { text: "Audio", link: "/guide/audio" },
             { text: "Randomness and noise", link: "/guide/randomness" },
             { text: "Params", link: "/guide/params" },
             { text: "Params panel", link: "/guide/panel" },

@@ -194,6 +194,9 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
   const recordCurrent = async (options: RecordOptions) => {
     if (!Number.isFinite(props.totalFrames)) throw new Error("[canvascraft] record() needs a `duration`")
     if (props.recording) throw new Error("[canvascraft] Already recording")
+    if (state.settings.audio === "microphone") {
+      throw new Error("[canvascraft] record() can't use the microphone: recordings aren't made in real time")
+    }
 
     const format = state.settings.recordFormat ?? "zip"
     const sidecar = paramsFile()

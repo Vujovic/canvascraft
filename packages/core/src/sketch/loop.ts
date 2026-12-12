@@ -4,8 +4,11 @@ import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
 import type { ContextType } from "./types"
 
-// The longest `deltaTime` a frame can have, in seconds, so a long pause (like a hidden tab) doesn't jump ahead.
+/** The longest `deltaTime` a frame can have, in seconds, so a long pause (like a hidden tab) doesn't jump ahead. */
 const MAX_DELTA = 0.1
+
+/** Seconds a frame may arrive early and still count, so a 60 fps sketch on a 60 Hz screen doesn't skip frames. */
+const FRAME_MARGIN = 0.002
 
 /** Plays, pauses and seeks the sketch, and schedules every animation frame. */
 export interface Loop {
@@ -25,16 +28,28 @@ export interface Loop {
   stop: () => void
 }
 
+/** Something that plays along with the loop, like the sketch's audio, and can lead its time. */
+export interface LoopClock {
+  /** Starts, or restarts, playing from `time` in seconds. */
+  start: (time: number) => void
+  /** Stops playing. */
+  stop: () => void
+  /** The time it's at while playing, or `undefined` when it can't lead, so the loop counts frames instead. */
+  now: () => number | undefined
+}
+
 /** Callbacks the loop uses to draw and to tell listeners that `props` changed. */
 export interface LoopCallbacks {
   render: () => void
   notify: () => void
+  /** Follows play, pause, seek and looping, and leads the time while it plays. */
+  clock?: LoopClock
 }
 
 /** Creates the `Loop`. Internal: `createSketch` exposes its functions on the manager and on `props`. */
 export function createLoop<T extends ContextType, P extends ParamSchema>(
   state: SketchState<T, P>,
-  { render, notify }: LoopCallbacks,
+  { render, notify, clock }: LoopCallbacks,
 ): Loop {
   const { props } = state
 
@@ -43,17 +58,11 @@ export function createLoop<T extends ContextType, P extends ParamSchema>(
   let lastNow = 0
   let accumulated = 0
 
-  // Timing
-
   const setTime = (rawTime: number) => {
-    const { ended, ...timing } = computeTiming(rawTime, state.settings)
+    const { ended, ...timing } = computeTiming(rawTime, state.settings, state.trackDuration)
     Object.assign(props, timing)
     if (ended) pause()
   }
-
-  // Frames
-  // `accumulated` collects time between frames, so `fps` can skip frames until enough time has passed.
-  // The 2 ms margin stops a 60 fps sketch on a 60 Hz screen from skipping frames that arrive slightly early.
 
   const tick = (now: number) => {
     rafId = requestAnimationFrame(tick)
@@ -61,11 +70,15 @@ export function createLoop<T extends ContextType, P extends ParamSchema>(
     accumulated += (now - lastNow) / 1000
     lastNow = now
 
-    if (state.settings.fps && accumulated < 1 / state.settings.fps - 0.002) return
+    if (state.settings.fps && accumulated < 1 / state.settings.fps - FRAME_MARGIN) return
 
-    props.deltaTime = Math.min(accumulated, MAX_DELTA)
+    const previous = props.time
+    const elapsed = Math.min(accumulated, MAX_DELTA)
+    const rawTime = clock?.now() ?? previous + elapsed
     accumulated = 0
-    setTime(props.time + props.deltaTime)
+    setTime(rawTime)
+    props.deltaTime = Math.min(MAX_DELTA, Math.max(0, rawTime - previous))
+    if (props.playing && rawTime >= props.duration) clock?.start(props.time)
     render()
   }
 
@@ -77,8 +90,6 @@ export function createLoop<T extends ContextType, P extends ParamSchema>(
     })
   }
 
-  // Playback
-
   const play = () => {
     if (props.playing || props.recording) return
     if (props.time >= props.duration) setTime(0)
@@ -88,12 +99,14 @@ export function createLoop<T extends ContextType, P extends ParamSchema>(
     cancelAnimationFrame(pendingRender)
     pendingRender = 0
     rafId = requestAnimationFrame(tick)
+    clock?.start(props.time)
     notify()
   }
 
   const pause = () => {
     props.playing = false
     cancelAnimationFrame(rafId)
+    clock?.stop()
     notify()
   }
 
@@ -101,6 +114,7 @@ export function createLoop<T extends ContextType, P extends ParamSchema>(
     if (props.recording) return
     props.deltaTime = 0
     setTime(time)
+    if (props.playing) clock?.start(props.time)
     render()
   }
 

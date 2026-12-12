@@ -1,6 +1,7 @@
 import { createParamHistory, type ParamHistory } from "../params/history"
 import { persistParams } from "../params/persist"
 import { createParamStore, type ParamStore } from "../params/store"
+import { createAudio } from "./audio"
 import { createEmitter } from "./events"
 import { createExporter } from "./exporter"
 import { createHotkeys } from "./hotkeys"
@@ -13,6 +14,7 @@ import type { NoParams, ParamSchema } from "../params/params"
 import type { SketchDefinition } from "./define"
 import type { SketchState } from "./state"
 import type {
+  AudioControls,
   ContextMap,
   ContextType,
   ExportFrameOptions,
@@ -50,6 +52,13 @@ export interface SketchManager<T extends ContextType = "2d", P extends ParamSche
    * manager.history.undo()
    */
   readonly history: ParamHistory
+  /**
+   * Volume, mute and source for `settings.audio`.
+   *
+   * @example
+   * manager.audio.muted = !manager.audio.muted
+   */
+  readonly audio: AudioControls
   /** Starts the loop, from the start if it had ended. Does nothing while recording. */
   play(): void
   /** Stops the loop. */
@@ -204,7 +213,8 @@ async function start<T extends ContextType, P extends ParamSchema>(
     if (!props.playing) render()
   })
   const { resize } = viewport
-  const loop = createLoop(state, { render, notify })
+  const audio = createAudio(state, { onError: reportError, onChange: notify })
+  const loop = createLoop(state, { render, notify, clock: audio })
   const { play, pause, togglePlay, seek, setTime, requestRender } = loop
   const { exportFrame, record } = createExporter(state, { resize, render, setTime, play, pause })
   const hotkeys = createHotkeys(state, { exportFrame, record, togglePlay, history, onError: reportError })
@@ -232,6 +242,8 @@ async function start<T extends ContextType, P extends ParamSchema>(
     else requestRender()
   }
 
+  let audioLoading = Promise.resolve()
+
   const update = (next: SketchSettings<T>, { replace = false }: UpdateOptions = {}) => {
     const merged = replace ? { ...next } : { ...state.settings, ...next }
     if ((merged.context ?? "2d") !== contextType) {
@@ -241,6 +253,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
     checkEncoding(merged, contextType)
 
     const wasAnimated = state.settings.animate
+    const audioChanged = merged.audio !== state.settings.audio
     state.settings = merged
     props.settings = merged
 
@@ -253,6 +266,34 @@ async function start<T extends ContextType, P extends ParamSchema>(
     if (!props.playing) render()
 
     notify()
+
+    if (audioChanged) {
+      audioLoading = audio.load(merged.audio).then(() => {
+        setTime(props.time)
+        if (!props.playing) render()
+        notify()
+      })
+    }
+  }
+
+  const audioControls: AudioControls = {
+    get volume() {
+      return audio.volume
+    },
+    set volume(value) {
+      audio.volume = value
+    },
+    get muted() {
+      return audio.muted
+    },
+    set muted(value) {
+      audio.muted = value
+    },
+    setSource: (source) => {
+      if (source === state.settings.audio) return audioLoading
+      update({ audio: source })
+      return audioLoading
+    },
   }
 
   const subscribe = (listener: (props: SketchProps<T, P>) => void) => {
@@ -263,6 +304,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
 
   const destroy = () => {
     loop.stop()
+    audio.destroy()
     state.hooks.unload?.(props)
     state.hooks = {}
     viewport.stop()
@@ -283,6 +325,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
     recording: false,
     deltaTime: 0,
   })
+  await audio.load(state.settings.audio)
   resize()
   setTime(0)
   pointer.start()
@@ -297,6 +340,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
     props,
     params,
     history,
+    audio: audioControls,
     play,
     pause,
     togglePlay,

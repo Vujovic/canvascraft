@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { computeTiming } from "./timing"
 
 describe("computeTiming", () => {
@@ -17,5 +18,11 @@ describe("computeTiming", () => {
     expect(computeTiming(5, { duration: 4 }).time).toBeCloseTo(1)
     const end = computeTiming(5, { duration: 4, loop: false })
     expect([end.time, end.ended]).toEqual([4, true])
+  })
+
+  it("uses the fallback duration only without a duration setting", () => {
+    expect(computeTiming(1, {}, 4).playhead).toBe(0.25)
+    expect(computeTiming(1, { duration: 2 }, 4).playhead).toBe(0.5)
+    expect(computeTiming(1, {}).duration).toBe(Infinity)
   })
 })

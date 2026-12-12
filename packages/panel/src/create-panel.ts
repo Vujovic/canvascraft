@@ -104,7 +104,7 @@ export function createPanel<T extends ContextType, P extends ParamSchema>(
   const exports = createExport(manager, onError)
   settings.content.append(exports.element, createLook(element, theme).element)
   const body = el("div", { minHeight: "0", overflowY: "auto" }, rows.element, playback.element, settings.element)
-  element.append(header, body, keys.list)
+  element.append(header, body, keys.list, playback.popup)
 
   let collapsed = startCollapsed
   const setCollapsed = (value: boolean) => {

@@ -136,8 +136,12 @@ slider drag is one undo step.
 
 ## Playback
 
-For an animated sketch, a row under the params has **Play** and **Pause**, a timeline you can drag, and the frame
-you're on. Dragging the timeline pauses the sketch.
+For an animated sketch, a row under the params has a play and pause button, a timeline you can drag, the frame you're
+on, and a repeat toggle that turns `loop` off and on. Dragging the timeline holds the sketch still, and a playing sketch
+plays on from where you let go.
+
+Sketches with [audio](./audio) show the time in minutes and seconds instead of frames, and get a speaker button at the
+end of the row. It opens a volume slider with a mute button.
 
 ## Settings
 

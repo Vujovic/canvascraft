@@ -10,9 +10,13 @@ export interface Timing {
   ended: boolean
 }
 
-export function computeTiming(rawTime: number, settings: SketchSettings<ContextType>): Timing {
+export function computeTiming(
+  rawTime: number,
+  settings: SketchSettings<ContextType>,
+  fallbackDuration = Infinity,
+): Timing {
   const fps = settings.fps ?? 60
-  const duration = settings.duration ?? Infinity
+  const duration = settings.duration ?? fallbackDuration
   const loop = settings.loop ?? true
 
   let time = Math.max(0, rawTime)
@@ -28,11 +32,11 @@ export function computeTiming(rawTime: number, settings: SketchSettings<ContextT
 
   return {
     time,
-    frame: Math.floor(time * fps + 1e-6), // 1e-6 guards from float errors
+    frame: Math.floor(time * fps + 1e-6),
     playhead: Number.isFinite(duration) ? time / duration : 0,
     fps,
     duration,
-    totalFrames: Number.isFinite(duration) ? Math.ceil(duration * fps - 1e-6) : Infinity, // 1e-6 guards from float errors
+    totalFrames: Number.isFinite(duration) ? Math.ceil(duration * fps - 1e-6) : Infinity,
     ended,
   }
 }
