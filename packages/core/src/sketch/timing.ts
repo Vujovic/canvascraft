@@ -30,13 +30,15 @@ export function computeTiming(
     }
   }
 
+  const totalFrames = Number.isFinite(duration) ? Math.ceil(duration * fps - 1e-6) : Infinity
+
   return {
     time,
-    frame: Math.floor(time * fps + 1e-6),
+    frame: Math.min(Math.floor(time * fps + 1e-6), Math.max(0, totalFrames - 1)),
     playhead: Number.isFinite(duration) ? time / duration : 0,
     fps,
     duration,
-    totalFrames: Number.isFinite(duration) ? Math.ceil(duration * fps - 1e-6) : Infinity,
+    totalFrames,
     ended,
   }
 }

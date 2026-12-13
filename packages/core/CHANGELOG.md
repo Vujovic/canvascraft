@@ -1,5 +1,12 @@
 # @canvascraft/core
 
+## 0.14.1
+
+### Patch Changes
+
+- A sketch with `loop: false` now stays on its last frame when it ends, so `frame` no longer goes one past `totalFrames`
+  (the panel showed 361 / 360).
+
 ## 0.14.0
 
 ### Minor Changes
