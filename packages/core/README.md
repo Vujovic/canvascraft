@@ -45,7 +45,7 @@ The canvas fills its parent element and stays sharp on any screen. Press ⌘/Ctr
 | [Animation](https://canvascraft.njegos.dev/guide/animation)             | `time`, `playhead`, loops, easing and frame rate                    |
 | [Randomness and noise](https://canvascraft.njegos.dev/guide/randomness) | Seeds, random values, noise, `loopNoise` and forks                  |
 | [Params](https://canvascraft.njegos.dev/guide/params)                   | Typed, checked values to tweak, and changing them live              |
-| [Export and recording](https://canvascraft.njegos.dev/guide/export)     | Saving frames, recording loops, hotkeys and turning them into video |
+| [Export and recording](https://canvascraft.njegos.dev/guide/export)     | Saving frames, recording loops as MP4s, GIFs or images, and hotkeys |
 | [Helpers](https://canvascraft.njegos.dev/guide/helpers)                 | Maths, easing, sampling, vectors, OKLCH colour and geometry         |
 | [Triangles and cells](https://canvascraft.njegos.dev/guide/meshes)      | Delaunay triangles, Voronoi cells and evening out points            |
 | [Print and units](https://canvascraft.njegos.dev/guide/print)           | Paper sizes, real units, resolution and bleed                       |

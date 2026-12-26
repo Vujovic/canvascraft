@@ -59,7 +59,7 @@ export function createLoop<T extends ContextType, P extends ParamSchema>(
   let accumulated = 0
 
   const setTime = (rawTime: number) => {
-    const { ended, ...timing } = computeTiming(rawTime, state.settings, state.trackDuration)
+    const { ended, ...timing } = computeTiming(rawTime, state.settings, state.track?.duration)
     Object.assign(props, timing)
     if (ended) pause()
   }

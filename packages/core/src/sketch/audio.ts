@@ -247,7 +247,7 @@ export function createAudio<T extends ContextType, P extends ParamSchema>(
     listen(false)
     track = undefined
     buffer = undefined
-    state.trackDuration = undefined
+    state.track = undefined
     audio.duration = 0
     waveform.fill(0)
     spectrum.fill(0)
@@ -288,7 +288,7 @@ export function createAudio<T extends ContextType, P extends ParamSchema>(
       if (run !== loads) return
       track = decoded.mono
       buffer = decoded.buffer
-      state.trackDuration = buffer.duration
+      state.track = buffer
       audio.duration = buffer.duration
       audio.state = "ready"
       if (playing) start(props.time)

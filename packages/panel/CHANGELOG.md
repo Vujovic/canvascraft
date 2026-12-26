@@ -1,5 +1,19 @@
 # @canvascraft/panel
 
+## 0.4.0
+
+### Minor Changes
+
+- Record as MP4 from the panel: it's in the format list next to Record, and what you get unless the sketch says otherwise.
+  When an export fails or comes out different from what you asked for, a line at the bottom of the panel now says why,
+  even
+  while the panel is folded down.
+
+### Patch Changes
+
+- Updated dependencies
+  - @canvascraft/core@0.15.0
+
 ## 0.3.0
 
 ### Minor Changes

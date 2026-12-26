@@ -229,6 +229,26 @@ it("measures live microphone input", async () => {
   await microphone.close()
 })
 
+it("records the sound into an MP4, cut to the animation's length", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {})
+  const audio = wav(200, 2000)
+  const settings = { animate: true, playing: false, fps: 10, duration: 1.5, recordFormat: "mp4", audio } as const
+  const manager = await createSketch(mount(), () => () => {}, settings)
+  manager.audio.muted = true
+  const file = await manager.record({ download: false })
+
+  const sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await file.arrayBuffer())
+  expect(sound.duration).toBeCloseTo(1.5, 1)
+  const samples = sound.getChannelData(0)
+  const crossings = (from: number, to: number) => {
+    const part = samples.slice(from * RATE, to * RATE)
+    return part.filter((sample, i) => i > 0 && sample > 0 !== part[i - 1]! > 0).length / 2 / (to - from)
+  }
+  expect(crossings(0.2, 0.9) / 200).toBeCloseTo(1, 1)
+  expect(crossings(1.1, 1.4) / 2000).toBeCloseTo(1, 1)
+  manager.destroy()
+})
+
 it("refuses to record with the microphone and frees it on destroy", async () => {
   const microphone = await fakeMicrophone(440)
   const [track] = microphone.stream.getTracks()

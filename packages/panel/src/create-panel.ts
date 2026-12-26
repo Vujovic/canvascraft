@@ -4,6 +4,7 @@ import { createExport } from "./export"
 import { icon } from "./icons"
 import { createKeys } from "./keys"
 import { createLook } from "./look"
+import { createNotice } from "./notice"
 import { createPlayback } from "./playback"
 import { createRows } from "./rows"
 import { createSettings } from "./settings"
@@ -25,7 +26,7 @@ export interface PanelOptions {
   theme?: PanelTheme
   /** Start collapsed to a small + button. Default: `true`. */
   collapsed?: boolean
-  /** Gets what an export or recording started from the panel threw. Default: `console.error`. */
+  /** Gets what an export or recording started from the panel threw. The panel shows it too. Default: `console.error`. */
   onError?: (error: unknown) => void
 }
 
@@ -84,6 +85,7 @@ export function createPanel<T extends ContextType, P extends ParamSchema>(
   const heading = el("span", { display: "flex", flex: "1", gap: "8px", alignItems: "center" }, icon("sliders"), title)
   const sign = el("button", {
     display: "flex",
+    marginLeft: "auto",
     border: "none",
     background: "none",
     font: "inherit",
@@ -103,10 +105,17 @@ export function createPanel<T extends ContextType, P extends ParamSchema>(
   const rows = createRows(manager)
   const playback = createPlayback(manager)
   const settings = createSettings(manager)
-  const exports = createExport(manager, onError)
+  const notice = createNotice(manager)
+  const exports = createExport(manager, {
+    onStart: notice.hide,
+    onError: (error) => {
+      notice.show(error)
+      onError(error)
+    },
+  })
   settings.content.append(exports.element, createLook(element, theme).element)
   const body = el("div", { minHeight: "0", overflowY: "auto" }, rows.element, playback.element, settings.element)
-  element.append(header, body, keys.list, playback.popup)
+  element.append(header, body, notice.element, keys.list, playback.popup)
 
   let collapsed = startCollapsed
   const setCollapsed = (value: boolean) => {
@@ -157,6 +166,7 @@ export function createPanel<T extends ContextType, P extends ParamSchema>(
       settings.destroy()
       keys.destroy()
       exports.destroy()
+      notice.destroy()
       drop?.destroy()
       element.remove()
       parent.style.position = oldPosition

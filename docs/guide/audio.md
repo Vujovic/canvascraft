@@ -82,8 +82,8 @@ so most of the time you won't notice. A sketch that starts playing on its own ru
 `audio.state` set to `"blocked"`, and the sound comes in, in step with the picture, on the next click or key press
 anywhere on the page.
 
-The [params panel](./panel) gets a sound row for sketches with audio: a mute button and a volume slider, or a **Turn
-sound on** button while the browser keeps the sound off.
+The [params panel](./panel) gets a speaker button for sketches with audio. It opens a volume slider with a mute button,
+or turns the sound on while the browser keeps it off.
 
 ## Volume and other tracks
 
@@ -121,12 +121,22 @@ const listen = defineSketch({
 The microphone isn't played back, so there's no echo, and it doesn't follow the sketch's time. It can't be recorded
 either: recordings aren't made in real time, so `record()` throws.
 
-## Errors and exports
+## Record with sound
+
+[Record](./export#record-an-animation) the sketch and the MP4 has the track in it, in step with the picture. The sound
+starts at the beginning of the track and is always at full volume: `manager.audio.volume` and `muted` only change what
+you hear on the page.
+
+Some browsers, like Firefox and those on Linux, can't make AAC, the sound format most players expect. The video then
+has Opus sound, which browsers and VLC play, but QuickTime may play it silently. If the browser can't encode sound at
+all, the MP4 is silent. Both show a message in the [params panel](./panel), and `manager.onWarning` gets it too.
+
+GIFs, zips and single frames are silent, because they can't carry sound.
+
+## Errors
 
 A track that can't load, or a microphone that's denied or missing, doesn't stop the sketch. `audio.state` becomes
 `"error"` and `manager.onError` gets the reason, like errors from exports started with a hotkey.
-
-Exported frames, GIFs and zips are silent: none of them can carry sound.
 
 ## Source
 

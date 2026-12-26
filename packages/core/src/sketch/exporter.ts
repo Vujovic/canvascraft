@@ -2,20 +2,23 @@ import { Zip, ZipPassThrough } from "fflate"
 
 import { canvasToBlob, downloadBlob, extensionFor, timestamp } from "./export"
 import { createGifWriter, createHistogram } from "./gif"
+import { writeMp4 } from "./mp4"
+import { encodeSound } from "./sound"
 import { createSvgRecorder, redirectContext, SvgExportError } from "./svg"
 import { recordPath2D } from "./svg-path2d"
+import { createVideoRecorder } from "./video"
 
 import type { ParamSchema } from "../params/params"
 import type { SketchState } from "./state"
-import type { ContextType, ExportFrameOptions, ExportOverrides, RecordOptions } from "./types"
+import type { ContextType, ExportFrameOptions, ExportOverrides, RecordFormat, RecordOptions } from "./types"
 
 /** Saves single frames and records whole animations. */
 export interface Exporter {
   /** Renders one frame at export size and returns it as an image. Downloads it unless `download` is `false`. */
   exportFrame: (options?: ExportFrameOptions) => Promise<Blob>
   /**
-   * Renders every frame of the animation and returns them as a zip or a GIF, as `recordFormat` says. Downloads it unless
-   * `download` is `false`.
+   * Renders every frame of the animation and returns them as an MP4, a GIF or a zip, as `recordFormat` says. Downloads it
+   * unless `download` is `false`.
    */
   record: (options?: RecordOptions) => Promise<Blob>
 }
@@ -27,12 +30,14 @@ export interface ExporterCallbacks {
   setTime: (time: number) => void
   play: () => void
   pause: () => void
+  /** Gets a message when a recording works, but comes out different from what was asked for. */
+  warn: (message: string) => void
 }
 
 /** Creates the `Exporter`. Internal: both functions restore the sketch's size, time and playback when done. */
 export function createExporter<T extends ContextType, P extends ParamSchema>(
   state: SketchState<T, P>,
-  { resize, render, setTime, play, pause }: ExporterCallbacks,
+  { resize, render, setTime, play, pause, warn }: ExporterCallbacks,
 ): Exporter {
   const { canvas, context, props } = state
 
@@ -186,6 +191,50 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
     return writer.finish()
   }
 
+  const recordSound = async (duration: number) => {
+    if (!state.track) return undefined
+    const sound = await encodeSound(state.track, duration)
+    if (!sound) warn("This browser can't encode sound, so the MP4 is silent")
+    if (sound?.codec === "opus") {
+      warn("This browser can't encode AAC sound, so the MP4 has Opus. QuickTime may play it silently")
+    }
+    return sound
+  }
+
+  const recordVideo = async ({ onProgress, signal }: RecordOptions) => {
+    const total = props.totalFrames
+    const recorder = await createVideoRecorder(canvas, props.fps)
+    if (!recorder) return undefined
+    try {
+      const sound = await recordSound(total / props.fps)
+      for (let i = 0; i < total; i++) {
+        signal?.throwIfAborted()
+        seekFrame(i, props.fps)
+        render()
+        await recorder.add(i)
+        onProgress?.((i + 1) / total)
+      }
+      return writeMp4(await recorder.finish(), sound)
+    } finally {
+      recorder.cancel()
+    }
+  }
+
+  const recordFile = async (options: RecordOptions, sidecar?: Blob): Promise<{ format: RecordFormat; file: Blob }> => {
+    const wanted = state.settings.recordFormat
+    if (wanted === "gif") return { format: "gif", file: await recordGif(options) }
+    if (wanted !== "zip") {
+      const file = await recordVideo(options)
+      if (file) return { format: "mp4", file }
+      const problem = isSecureContext
+        ? `This browser can't record an MP4 of ${canvas.width} × ${canvas.height} pixels`
+        : "Recording an MP4 only works on HTTPS or localhost"
+      if (wanted === "mp4") throw new Error(`[canvascraft] ${problem}`)
+      warn(`${problem}, so this is a zip of frames`)
+    }
+    return { format: "zip", file: await recordZip(options, sidecar) }
+  }
+
   const record = (options: RecordOptions = {}) => {
     const { encoding, encodingQuality, exportPixelRatio, recordFormat } = options
     return withOverrides({ encoding, encodingQuality, exportPixelRatio, recordFormat }, () => recordCurrent(options))
@@ -198,7 +247,6 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
       throw new Error("[canvascraft] record() can't use the microphone: recordings aren't made in real time")
     }
 
-    const format = state.settings.recordFormat ?? "zip"
     const sidecar = paramsFile()
     const wasPlaying = props.playing
     const savedTime = props.time
@@ -210,9 +258,9 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
     setTime(0)
     state.hooks.begin?.(props)
 
-    let file: Blob
+    let recorded: { format: RecordFormat; file: Blob }
     try {
-      file = format === "gif" ? await recordGif(options) : await recordZip(options, sidecar)
+      recorded = await recordFile(options, sidecar)
     } finally {
       state.hooks.end?.(props)
       props.recording = false
@@ -224,10 +272,11 @@ export function createExporter<T extends ContextType, P extends ParamSchema>(
       if (wasPlaying) play()
     }
 
+    const { format, file } = recorded
     if (options.download !== false) {
       const name = filename()
       downloadBlob(file, `${name}.${format}`)
-      if (format === "gif" && sidecar) downloadBlob(sidecar, `${name}.json`)
+      if (format !== "zip" && sidecar) downloadBlob(sidecar, `${name}.json`)
     }
     return file
   }

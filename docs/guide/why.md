@@ -48,8 +48,8 @@ A canvas can save one PNG with a few lines of code. Everything past that is up t
 
 - **One frame is all you get.** ⌘/Ctrl+E exports a frame as PNG, JPEG or WebP at any size you choose with
   `exportPixelRatio`, or as an SVG for pen plotters and print.
-- **Animations are hard to save.** ⌘/Ctrl+Shift+E records a whole loop as numbered frames in a zip, streamed so long
-  recordings don't fill up memory, or as one looping GIF.
+- **Animations are hard to save.** ⌘/Ctrl+Shift+E records a whole loop as an MP4 video, with sound if the
+  sketch has a track. It can also save a looping GIF, or every frame as an image in a zip.
 - **A good result is easy to lose.** Each export can save its params as JSON next to the image, so you can always make
   it again.
 

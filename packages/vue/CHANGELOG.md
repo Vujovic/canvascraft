@@ -1,5 +1,18 @@
 # @canvascraft/vue
 
+## 0.7.0
+
+### Minor Changes
+
+- `record()` and ⌘/Ctrl+Shift+E now save an MP4 instead of a zip of frames. For the zip, set `recordFormat: "zip"`.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @canvascraft/core@0.15.0
+  - @canvascraft/panel@0.4.0
+
 ## 0.6.5
 
 ### Patch Changes

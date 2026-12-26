@@ -307,11 +307,14 @@ export interface SketchSettings<T extends ContextType = "2d"> {
   encoding?: ImageEncoding
   /** Quality from 0 to 1 for JPEG and WebP exports. */
   encodingQuality?: number
-  /** What `record()` saves: a zip of numbered frames, or one looping GIF. Default: `"zip"`. */
+  /**
+   * What `record()` saves: an MP4 video, one looping GIF or a zip of numbered frames. Default: `"mp4"`, or `"zip"` in
+   * browsers that can't record video.
+   */
   recordFormat?: RecordFormat
   /**
-   * Save the params with every export, so it can be reproduced: a `.json` file next to a frame, and `params.json`
-   * inside a recording's zip. Only for sketches with params. Default: `true`.
+   * Save the params with every export, so it can be reproduced: a `.json` file next to a frame, an MP4 or a GIF, and
+   * `params.json` inside a zip. Only for sketches with params. Default: `true`.
    */
   exportParams?: boolean
   /**
@@ -351,12 +354,13 @@ export type HotkeyAction =
 export type HotkeyMap = Partial<Record<HotkeyAction, string | false>>
 
 /**
- * The file `record()` saves. `"zip"` holds one image per frame in `encoding`; `"gif"` is one looping animated GIF.
+ * The file `record()` saves. `"mp4"` is an H.264 video; `"gif"` is one looping animated GIF; `"zip"` holds one image per
+ * frame in `encoding`.
  *
  * @example
- * defineSketch({ animate: true, duration: 3, fps: 30, recordFormat: "gif" }, () => () => {})
+ * defineSketch({ animate: true, duration: 3, fps: 60, recordFormat: "mp4" }, () => () => {})
  */
-export type RecordFormat = "zip" | "gif"
+export type RecordFormat = "mp4" | "gif" | "zip"
 
 /**
  * Export settings that a single `exportFrame()` or `record()` call can change. The sketch's own settings stay as they

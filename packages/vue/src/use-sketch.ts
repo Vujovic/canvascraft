@@ -153,7 +153,7 @@ const pickState = <T extends ContextType>(p: SketchProps<T>): SketchState => ({
   animate: p.settings.animate ?? false,
   encoding: p.settings.encoding ?? "image/png",
   exportPixelRatio: p.settings.exportPixelRatio ?? 1,
-  recordFormat: p.settings.recordFormat ?? "zip",
+  recordFormat: p.settings.recordFormat ?? "mp4",
   hotkeys: hotkeysOf(p.settings),
 })
 
@@ -217,7 +217,7 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
     animate: false,
     encoding: "image/png",
     exportPixelRatio: 1,
-    recordFormat: "zip",
+    recordFormat: "mp4",
     hotkeys: resolveHotkeys(undefined),
   })
 

@@ -149,7 +149,8 @@ convert(1, "cm", "px", 300) // 118.1 pixels at 300 pixels per inch
 
 Plotters draw lines, not pixels, so save your sketch as an SVG with `encoding: "image/svg+xml"`. The file keeps your
 paper size and units. Plotters only follow strokes, so draw with `stroke()`, and turn any text into paths first
-(Inkscape: Path > Object to Path). See [Save as SVG](./export#save-as-svg).
+(Inkscape: Path > Object to Path). See [Save as SVG](./export#save-as-svg). For an animation, add
+`recordFormat: "zip"` to record one SVG per frame.
 
 Plotter software draws every path in full, as one line. It ignores fills, clipping, shadows, filters and blend modes,
 even though they show up in a browser. Do those with geometry instead:

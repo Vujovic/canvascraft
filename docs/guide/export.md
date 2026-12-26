@@ -18,8 +18,8 @@ is. A sketch that fills its parent exports at the parent's size.
 ## Record an animation
 
 Press **⌘/Ctrl+Shift+E** to record an animation, and **Esc** to cancel. Recording needs a `duration`. It renders
-every frame of one loop, one by one at exactly your `fps`, and downloads them as numbered PNGs in a zip: `000.png`,
-`001.png`, and so on.
+every frame of one loop, one by one at exactly your `fps`, and downloads them as an MP4 video. The video is smooth even
+when a frame takes long to draw.
 
 Try it on this sketch: click the **+** to open the panel, then **Settings**. **Record** saves its 4-second loop.
 
@@ -68,9 +68,40 @@ await manager.record({
 })
 ```
 
+A few things to know about the video:
+
+- If the sketch has an [audio](./audio) track, the video has its sound.
+- Transparent areas come out black, so give the sketch a `background`.
+- Widths and heights in an MP4 are even numbers. A sketch that is 1081 pixels wide loses its last column.
+- `exportPixelRatio: 2` records at twice the size, for a sharper video.
+
+### When you don't get an MP4
+
+The browser does the video encoding, and not every browser can do it at every size. It also only works on HTTPS pages
+and on `localhost`. When it can't, you get a zip with every frame as an image instead, and a message that says why.
+
+The [params panel](./panel) shows that message. To show it yourself, listen with `manager.onWarning`:
+
+```ts
+manager.onWarning((message) => showMessage(message))
+```
+
+If only an MP4 will do, ask for one with `recordFormat: "mp4"`. Then nothing else is saved, and `record()` rejects with
+the reason:
+
+```ts
+await manager.record({ recordFormat: "mp4" })
+```
+
+::: tip Firefox on Linux
+Some versions of Firefox can't make an MP4 when your system writes decimals with a comma, like 3,1. Until
+[the bug](https://bugzilla.mozilla.org/show_bug.cgi?id=2085549) is fixed, start Firefox with
+`LC_NUMERIC=C.UTF-8 firefox`.
+:::
+
 ## Record a GIF
 
-Set `recordFormat: "gif"` and the same key saves one looping GIF instead of a zip:
+Set `recordFormat: "gif"` and the same key saves one looping GIF:
 
 ```ts
 createSketch(canvas, sketch, { animate: true, duration: 3, fps: 30, recordFormat: "gif" })
@@ -85,6 +116,26 @@ A few things to know:
 - GIFs get big fast. Keep them small, like 600 × 600 and a few seconds long.
 - Transparent areas come out black, so give the sketch a `background`.
 - With `loop: false` the GIF plays once instead of forever.
+
+## Save every frame
+
+Set `recordFormat: "zip"` to get every frame as its own image, numbered `000.png`, `001.png` and so on. That's useful
+for editing the frames, or for making a video with your own settings:
+
+```ts
+createSketch(canvas, sketch, { animate: true, duration: 4, recordFormat: "zip" })
+```
+
+The images use the sketch's `encoding`, so they can be JPEGs, WebPs or SVGs too.
+
+To turn the frames into a video, unzip them and run [ffmpeg](https://ffmpeg.org) in that folder:
+
+```sh
+ffmpeg -framerate 60 -i %03d.png -c:v libx264 -pix_fmt yuv420p out.mp4
+```
+
+Use your sketch's `fps` for `-framerate`. `%03d` matches three-digit names; the digits follow the frame count, so a
+recording of 1000 frames or more needs `%04d`.
 
 ## Save as SVG
 
@@ -127,7 +178,7 @@ What can't:
 If the sketch has params, the SVG keeps them inside the file, so it remembers how it was made. The `.json` still
 downloads next to it, and `exportParams: false` turns both off.
 
-In an animation, ⌘/Ctrl+E saves the frame you're looking at, and recording saves a zip of numbered SVGs, one per frame.
+In an animation, ⌘/Ctrl+E saves the frame you're looking at. To record one SVG per frame, set `recordFormat: "zip"` too.
 
 ### When something can't be saved
 
@@ -151,17 +202,6 @@ Exports started with a hotkey can't reject to you, so they go to `manager.onErro
 manager.onError((error) => showMessage(String(error)))
 ```
 
-## Make a video
-
-To turn the frames into a video, unzip them and run [ffmpeg](https://ffmpeg.org) in that folder:
-
-```sh
-ffmpeg -framerate 60 -i %03d.png -c:v libx264 -pix_fmt yuv420p out.mp4
-```
-
-Use your sketch's `fps` for `-framerate`. `%03d` matches three-digit names; the digits follow the frame count, so a
-recording of 1000 frames or more needs `%04d`.
-
 ## Export settings
 
 | Setting            | Default       | What it does                                           |
@@ -170,7 +210,7 @@ recording of 1000 frames or more needs `%04d`.
 | `timestamp`        | `true`        | Puts the date and time in front of the file name       |
 | `encoding`         | `"image/png"` | Or `"image/jpeg"`, `"image/webp"` or `"image/svg+xml"` |
 | `encodingQuality`  | none          | Quality from 0 to 1, for JPEG and WebP                 |
-| `recordFormat`     | `"zip"`       | Or `"gif"` for one looping GIF                         |
+| `recordFormat`     | `"mp4"`       | Or `"gif"`, or `"zip"` for every frame as an image     |
 | `exportPixelRatio` | `1`           | Set to `2` to export at twice the size                 |
 | `exportParams`     | `true`        | Saves the params as a `.json` file next to each export |
 
@@ -199,8 +239,8 @@ await manager.record({ recordFormat: "gif" })
 `recordFormat`. The sketch's settings stay as they were.
 
 The [params panel](./panel) uses these options. Next to Export, it has pickers for the format (PNG, JPEG, WebP or SVG)
-and the scale (1×, 2× or 4×). Record has its own two: a ZIP of images in any of those formats or a GIF, and the scale.
-They start at the sketch's settings and only change the button next to them; the hotkeys keep using the settings.
+and the scale (1×, 2× or 4×). Record has its own two: an MP4, a GIF or a ZIP of images in any of those formats, and the
+scale. They start at the sketch's settings and only change the button next to them; the hotkeys keep using the settings.
 
 ## Hotkeys
 

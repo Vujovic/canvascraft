@@ -567,13 +567,15 @@ describe("export groups", () => {
     const [format, scale] = animation.querySelectorAll("select")
 
     expect([...format!.options].map((option) => option.text)).toEqual([
+      "MP4",
+      "GIF",
       "ZIP of PNGs",
       "ZIP of JPEGs",
       "ZIP of WebPs",
       "ZIP of SVGs",
-      "GIF",
     ])
-    format!.selectedIndex = 4
+    expect(format!.value).toBe("MP4")
+    format!.selectedIndex = 1
     format!.dispatchEvent(new Event("change"))
     scale!.selectedIndex = 1
     scale!.dispatchEvent(new Event("change"))
@@ -594,24 +596,25 @@ describe("export groups", () => {
       ...loop,
       encoding: "image/webp",
       exportPixelRatio: 2,
+      recordFormat: "zip",
     })
     const record = vi.spyOn(manager, "record").mockResolvedValue(new Blob())
     const [frame, animation] = groups(createPanel(manager))
     const [frameFormat] = frame!.querySelectorAll("select")
     const [format, scale] = animation!.querySelectorAll("select")
 
-    expect([format!.selectedIndex, scale!.selectedIndex]).toEqual([2, 1])
+    expect([format!.selectedIndex, scale!.selectedIndex]).toEqual([4, 1])
     frameFormat!.selectedIndex = 3
     frameFormat!.dispatchEvent(new Event("change"))
     animation!.querySelector("button")!.click()
     expect(record.mock.lastCall![0]).toMatchObject({
-      encoding: "image/webp",
+      encoding: undefined,
       exportPixelRatio: 2,
-      recordFormat: "zip",
+      recordFormat: undefined,
     })
     await vi.waitFor(() => expect(animation!.querySelector("button")!.textContent).toBe("Record"))
     manager.update({ recordFormat: "gif" })
-    await vi.waitFor(() => expect(format!.selectedIndex).toBe(4))
+    await vi.waitFor(() => expect(format!.value).toBe("GIF"))
     expect(frameFormat!.selectedIndex).toBe(3)
     manager.destroy()
   })
@@ -622,7 +625,7 @@ describe("export groups", () => {
     const [frame, animation] = groups(createPanel(manager))
     const [frameFormat, frameScale] = frame!.querySelectorAll("select")
     const [format, scale] = animation!.querySelectorAll("select")
-    format!.selectedIndex = 1
+    format!.value = "ZIP of JPEGs"
     format!.dispatchEvent(new Event("change"))
     scale!.selectedIndex = 2
     scale!.dispatchEvent(new Event("change"))
@@ -635,6 +638,31 @@ describe("export groups", () => {
     button.click()
     await vi.waitFor(() => expect(button.textContent).toBe("Record"), { timeout: 5000 })
     expect([...seen]).toEqual(["PNG 1×"])
+    vi.restoreAllMocks()
+    manager.destroy()
+  })
+
+  it("says when a recording comes out different, also with the panel collapsed", async () => {
+    vi.stubGlobal("VideoEncoder", undefined)
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const manager = await createSketch(mount(), () => () => {}, loop)
+    const panel = createPanel(manager)
+    const notice = panel.element.querySelector<HTMLElement>(".canvascraft-notice")!
+    expect(notice.checkVisibility()).toBe(false)
+
+    await manager.record({ download: false })
+    expect(notice.checkVisibility()).toBe(true)
+    expect(notice.textContent).toContain("so this is a zip of frames")
+    notice.querySelector("button")!.click()
+    expect(notice.checkVisibility()).toBe(false)
+
+    const format = groups(panel)[1]!.querySelector("select")!
+    format.value = "MP4"
+    format.dispatchEvent(new Event("change"))
+    groups(panel)[1]!.querySelector("button")!.click()
+    await vi.waitFor(() => expect(notice.textContent).toMatch(/^This browser can't record an MP4/))
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
     manager.destroy()
   })

@@ -20,8 +20,9 @@ const formats: { value: ImageEncoding; label: string }[] = [
 ]
 
 const recordings: { recordFormat: RecordFormat; encoding?: ImageEncoding; label: string }[] = [
-  ...formats.map(({ value, label }) => ({ recordFormat: "zip" as const, encoding: value, label: `ZIP of ${label}s` })),
+  { recordFormat: "mp4", label: "MP4" },
   { recordFormat: "gif", label: "GIF" },
+  ...formats.map(({ value, label }) => ({ recordFormat: "zip" as const, encoding: value, label: `ZIP of ${label}s` })),
 ]
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError"
@@ -61,17 +62,17 @@ function createScale(label: string): { element: HTMLElement; value: () => number
 }
 
 /**
- * The panel's export groups. "Export frame" saves the current frame, "Export animation" records a looping sketch as a
- * ZIP of images or a GIF. While it records, its pickers make room for a wide cancel button. Each group has its own format
- * and scale. Picks start from the sketch's settings and only change what the panel exports. Errors go to `onError`; a
- * cancelled recording isn't one.
+ * The panel's export groups. "Export frame" saves the current frame, "Export animation" records a looping sketch as an
+ * MP4, a GIF or a ZIP of images. While it records, its pickers make room for a wide cancel button. Each group has its
+ * own format and scale. Picks start from the sketch's settings and only change what the panel exports. `onStart`
+ * runs when an export begins. Errors go to `onError`; a cancelled recording isn't one.
  *
  * @example
- * settings.content.append(createExport(manager, console.error).element)
+ * settings.content.append(createExport(manager, { onStart: () => {}, onError: console.error }).element)
  */
 export function createExport<T extends ContextType, P extends ParamSchema>(
   manager: SketchManager<T, P>,
-  onError: (error: unknown) => void,
+  { onStart, onError }: { onStart: () => void; onError: (error: unknown) => void },
 ): { element: HTMLElement; destroy: () => void } {
   let own = manager.props.settings
   let saving = false
@@ -79,14 +80,17 @@ export function createExport<T extends ContextType, P extends ParamSchema>(
   let pickedRecording: (typeof recordings)[number] | undefined
   const ownEncoding = () => own.encoding ?? "image/png"
   const encoding = () => pickedFormat ?? ownEncoding()
-  const recordingPick = () =>
-    pickedRecording ??
-    recordings.find(({ encoding }) => encoding === (own.recordFormat === "gif" ? undefined : ownEncoding()))
+  const ownRecording = () => {
+    const wanted = own.recordFormat ?? "mp4"
+    return recordings.find((r) => r.recordFormat === wanted && (wanted !== "zip" || r.encoding === ownEncoding()))
+  }
+  const recordingPick = () => pickedRecording ?? ownRecording()
 
   const exportButton = el("button", {}, icon("download", 14), "Export")
   exportButton.type = "button"
   exportButton.addEventListener("click", () => {
     saving = true
+    onStart()
     manager
       .exportFrame({ encoding: encoding(), exportPixelRatio: scale.value() })
       .catch(onError)
@@ -114,11 +118,12 @@ export function createExport<T extends ContextType, P extends ParamSchema>(
     const controller = new AbortController()
     recording = controller
     progress = 0
+    onStart()
     manager
       .record({
-        encoding: recordingPick()?.encoding,
+        encoding: pickedRecording?.encoding,
         exportPixelRatio: recordScale.value(),
-        recordFormat: recordingPick()?.recordFormat,
+        recordFormat: pickedRecording?.recordFormat,
         signal: controller.signal,
         onProgress: (p) => {
           progress = p

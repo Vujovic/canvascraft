@@ -155,12 +155,15 @@ The **Settings** section below holds everything that isn't a param. It starts fo
   You can also drop the file straight onto the sketch, even while the panel is folded down.
 - **Export frame** saves the current frame. Pick the format (PNG, JPEG, WebP or SVG) and the scale (1×, 2× or 4×) next
   to it.
-- **Export animation** records the whole loop. Pick what to save (a ZIP of PNGs, JPEGs, WebPs or SVGs, or a GIF) and the
-  scale next to it. While it records, the button shows the progress; press it to cancel.
+- **Export animation** records the whole loop. Pick what to save (an MP4, a GIF, or a ZIP of PNGs, JPEGs, WebPs or SVGs)
+  and the scale next to it. While it records, the button shows the progress; press it to cancel.
 - **Theme** switches the panel between auto, light and dark, and picks an accent colour. The panel remembers it.
 
 The keyboard icon next to the title lists the hotkeys the sketch uses, and the **−** next to it folds the panel down
 to its **+** button.
+
+When an export fails, or comes out different from what you asked for, a line at the bottom of the panel says why. You
+see it even while the panel is folded down, and for hotkeys too. Click **×** to close it.
 
 Each picker only changes the button next to it. The hotkeys keep using the sketch's
 [export settings](./export#export-settings).

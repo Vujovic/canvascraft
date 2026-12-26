@@ -1,5 +1,17 @@
 # @canvascraft/core
 
+## 0.15.0
+
+### Minor Changes
+
+- Record animations as MP4 videos, with the sketch's audio track as sound:
+
+  - `record()` and ⌘/Ctrl+Shift+E now save an H.264 MP4 instead of a zip of frames. For the zip, set
+    `recordFormat: "zip"`. That includes recording numbered SVGs.
+  - Browsers that can't make the MP4 still save the zip and say why. With `recordFormat: "mp4"` set, `record()` rejects
+    instead.
+  - `manager.onWarning` calls you when a recording works but comes out different from what was asked for.
+
 ## 0.14.2
 
 ### Patch Changes

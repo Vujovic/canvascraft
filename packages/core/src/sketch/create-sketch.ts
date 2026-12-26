@@ -112,6 +112,14 @@ export interface SketchManager<T extends ContextType = "2d", P extends ParamSche
    * manager.onError((error) => showToast(error instanceof Error ? error.message : String(error)))
    */
   onError(listener: (error: unknown) => void): () => void
+  /**
+   * Calls `listener` when a recording works, but comes out different from what was asked for, like a zip because the
+   * browser can't record an MP4. Returns an unsubscribe. The message is logged to the console either way.
+   *
+   * @example
+   * manager.onWarning((message) => showToast(message))
+   */
+  onWarning(listener: (message: string) => void): () => void
 }
 
 /** Options for `manager.update()`. */
@@ -204,6 +212,11 @@ async function start<T extends ContextType, P extends ParamSchema>(
     console.error(error)
     errors.emit(error)
   }
+  const warnings = createEmitter<string>()
+  const warn = (message: string) => {
+    console.warn(`[canvascraft] ${message}`)
+    warnings.emit(message)
+  }
 
   const pointer = createPointer(state, () => requestRender())
   const wrapRender = (draw: () => void) => pointer.track(() => (options.wrapRender ? options.wrapRender(draw) : draw()))
@@ -216,7 +229,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
   const audio = createAudio(state, { onError: reportError, onChange: notify })
   const loop = createLoop(state, { render, notify, clock: audio })
   const { play, pause, togglePlay, seek, setTime, requestRender } = loop
-  const { exportFrame, record } = createExporter(state, { resize, render, setTime, play, pause })
+  const { exportFrame, record } = createExporter(state, { resize, render, setTime, play, pause, warn })
   const hotkeys = createHotkeys(state, { exportFrame, record, togglePlay, history, onError: reportError })
 
   let current = sketch
@@ -354,6 +367,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
     subscribe,
     seek,
     onError: errors.subscribe,
+    onWarning: warnings.subscribe,
   }
 }
 

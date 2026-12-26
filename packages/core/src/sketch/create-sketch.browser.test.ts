@@ -92,7 +92,7 @@ it("records one frame per step and restores state", async () => {
   })
   manager.seek(0.3)
 
-  const zip = await manager.record({ download: false })
+  const zip = await manager.record({ download: false, recordFormat: "zip" })
   const entries = unzipSync(new Uint8Array(await zip.arrayBuffer()))
 
   expect(Object.keys(entries).sort()).toEqual(["0.png", "1.png", "2.png", "3.png", "4.png"])
@@ -127,12 +127,12 @@ describe("recording a GIF", () => {
     manager.destroy()
   })
 
-  it("records a GIF for one call when settings say zip", async () => {
+  it("records a GIF for one call without changing the settings", async () => {
     const manager = await createSketch(mount(), () => () => {}, { ...anim, duration: 0.3 })
     const gif = await manager.record({ download: false, recordFormat: "gif" })
     expect(gif.type).toBe("image/gif")
     expect(manager.props.settings.recordFormat).toBeUndefined()
-    expect((await manager.record({ download: false })).type).toBe("application/zip")
+    expect((await manager.record({ download: false, recordFormat: "zip" })).type).toBe("application/zip")
     manager.destroy()
   })
 
@@ -149,6 +149,78 @@ describe("recording a GIF", () => {
     expect(info).toHaveBeenCalledOnce()
     manager.destroy()
     info.mockRestore()
+  })
+})
+
+describe("recording an MP4", () => {
+  const open = async (file: Blob) => {
+    const video = document.createElement("video")
+    video.src = URL.createObjectURL(file)
+    await new Promise((resolve, reject) => {
+      video.onloadeddata = resolve
+      video.onerror = () => reject(new Error(video.error?.message))
+    })
+    return video
+  }
+
+  it("renders every frame once at export size and restores state", async () => {
+    const frames: number[] = []
+    const progress: number[] = []
+    const manager = await createSketch(mount(), () => (p) => void (p.recording && frames.push(p.frame)), {
+      ...anim,
+      dimensions: [160, 90],
+      duration: 0.5,
+      recordFormat: "mp4",
+      exportPixelRatio: 2,
+    })
+    manager.seek(0.3)
+
+    const file = await manager.record({ download: false, onProgress: (p) => progress.push(p) })
+    const video = await open(file)
+
+    expect(file.type).toBe("video/mp4")
+    expect([video.videoWidth, video.videoHeight]).toEqual([320, 180])
+    expect(video.duration).toBeCloseTo(0.5)
+    expect(frames).toEqual([0, 1, 2, 3, 4])
+    expect(progress.at(-1)).toBe(1)
+    expect([manager.props.recording, manager.props.time]).toEqual([false, 0.3])
+    manager.destroy()
+  })
+
+  it("stops when aborted, and can record again", async () => {
+    const manager = await createSketch(mount(), () => () => {}, { ...anim, recordFormat: "mp4" })
+    const controller = new AbortController()
+    const aborted = manager.record({ download: false, signal: controller.signal, onProgress: () => controller.abort() })
+    await expect(aborted).rejects.toThrow(expect.objectContaining({ name: "AbortError" }))
+    expect(manager.props.recording).toBe(false)
+    expect((await manager.record({ download: false })).type).toBe("video/mp4")
+    manager.destroy()
+  })
+
+  it("is the default, and becomes a zip when the browser can't encode video", async () => {
+    const manager = await createSketch(mount(), () => () => {}, { ...anim, duration: 0.3 })
+    expect((await manager.record({ download: false })).type).toBe("video/mp4")
+
+    vi.stubGlobal("VideoEncoder", undefined)
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const listener = vi.fn()
+    manager.onWarning(listener)
+    const zip = await manager.record({ download: false })
+    expect(Object.keys(unzipSync(new Uint8Array(await zip.arrayBuffer())))).toEqual(["0.png", "1.png", "2.png"])
+    expect(warn).toHaveBeenCalledOnce()
+    expect(listener).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("zip of frames"))
+    manager.destroy()
+    warn.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it("throws instead when the sketch asks for an MP4", async () => {
+    vi.stubGlobal("VideoEncoder", undefined)
+    const manager = await createSketch(mount(), () => () => {}, { ...anim, recordFormat: "mp4" })
+    await expect(manager.record({ download: false })).rejects.toThrow("can't record an MP4")
+    expect(manager.props.recording).toBe(false)
+    manager.destroy()
+    vi.unstubAllGlobals()
   })
 })
 
@@ -236,7 +308,9 @@ describe("exporting SVG", () => {
           context.fillRect(0, 0, 1, 1),
       settings,
     )
-    const entries = unzipSync(new Uint8Array(await (await manager.record({ download: false })).arrayBuffer()))
+    const entries = unzipSync(
+      new Uint8Array(await (await manager.record({ download: false, recordFormat: "zip" })).arrayBuffer()),
+    )
     expect(Object.keys(entries).sort()).toEqual(["0.svg", "1.svg", "2.svg"])
     manager.destroy()
 
@@ -248,7 +322,9 @@ describe("exporting SVG", () => {
         },
       settings,
     )
-    const error = (await failing.record({ download: false }).catch((e: unknown) => e)) as SvgExportError
+    const error = (await failing
+      .record({ download: false, recordFormat: "zip" })
+      .catch((e: unknown) => e)) as SvgExportError
     expect([error.frame, error.unsupported]).toEqual([2, [{ method: "createConicGradient", count: 1 }]])
     failing.destroy()
   })
@@ -469,7 +545,9 @@ describe("exporting params", () => {
   it("adds params.json to a recording", async () => {
     const manager = await createSketch(mount(), withParams())
     manager.params.set({ size: 3 })
-    const entries = unzipSync(new Uint8Array(await (await manager.record({ download: false })).arrayBuffer()))
+    const entries = unzipSync(
+      new Uint8Array(await (await manager.record({ download: false, recordFormat: "zip" })).arrayBuffer()),
+    )
 
     expect(JSON.parse(new TextDecoder().decode(entries["params.json"]))).toEqual({ time: 0, params: { size: 3 } })
     manager.destroy()
