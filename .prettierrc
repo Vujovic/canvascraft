@@ -3,7 +3,5 @@
   "singleQuote": false,
   "printWidth": 120,
   "trailingComma": "all",
-  "plugins": [
-    "prettier-plugin-svelte"
-  ]
+  "plugins": ["prettier-plugin-svelte"]
 }
