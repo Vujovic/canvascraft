@@ -1,7 +1,6 @@
 {
   "name": "@canvascraft/svelte",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Svelte 5 components for @canvascraft/core: <Sketch>, a live params panel and useSketch.",
   "license": "MIT",
   "author": "njegos.dev",
