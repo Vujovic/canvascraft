@@ -26,13 +26,13 @@ pnpm add -D @types/three
 Give three.js the sketch's canvas and context, then use three hooks:
 
 ```ts
-import {defineSketch} from "@canvascraft/core"
+import { defineSketch } from "@canvascraft/core"
 import * as THREE from "three"
 
 const cube = defineSketch({
-  settings: {context: "webgl2", animate: true, duration: 6},
-  sketch: ({canvas, context}) => {
-    const renderer = new THREE.WebGLRenderer({canvas, context})
+  settings: { context: "webgl2", animate: true, duration: 6 },
+  sketch: ({ canvas, context }) => {
+    const renderer = new THREE.WebGLRenderer({ canvas, context })
     renderer.setPixelRatio(1)
 
     const scene = new THREE.Scene()
@@ -43,12 +43,12 @@ const cube = defineSketch({
     scene.add(mesh)
 
     return {
-      resize: ({canvasWidth, canvasHeight}) => {
+      resize: ({ canvasWidth, canvasHeight }) => {
         renderer.setSize(canvasWidth, canvasHeight, false)
         camera.aspect = canvasWidth / canvasHeight
         camera.updateProjectionMatrix()
       },
-      render: ({playhead}) => {
+      render: ({ playhead }) => {
         mesh.rotation.y = playhead * Math.PI * 2
         renderer.render(scene, camera)
       },
@@ -59,7 +59,7 @@ const cube = defineSketch({
 ```
 
 | Hook     | What it does with three.js                                                 |
-|----------|----------------------------------------------------------------------------|
+| -------- | -------------------------------------------------------------------------- |
 | `resize` | Matches the renderer and the camera to the canvas, also for bigger exports |
 | `render` | Moves things, then draws the scene                                         |
 | `unload` | Frees the renderer when the sketch is replaced or removed                  |
@@ -103,7 +103,7 @@ const raycaster = new THREE.Raycaster()
 const ndc = new THREE.Vector2()
 
 return {
-  render: ({pointer, width, height}) => {
+  render: ({ pointer, width, height }) => {
     ndc.set((pointer.x / width) * 2 - 1, -(pointer.y / height) * 2 + 1)
     raycaster.setFromCamera(ndc, camera)
     const [hit] = pointer.inside ? raycaster.intersectObject(mesh) : []
@@ -122,7 +122,7 @@ a still sketch draws again whenever the pointer moves.
 three.js's controls work on the sketch's canvas:
 
 ```ts
-import {OrbitControls} from "three/addons/controls/OrbitControls.js"
+import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
@@ -147,7 +147,7 @@ return {
 both, turn orbiting off during a drag:
 
 ```ts
-import {DragControls} from "three/addons/controls/DragControls.js"
+import { DragControls } from "three/addons/controls/DragControls.js"
 
 const drag = new DragControls([mesh], camera, canvas)
 drag.addEventListener("drag", () => props.requestRender())
@@ -167,17 +167,17 @@ Make the sketch function `async` and wait for your files with `loadAsync`. The f
 there:
 
 ```ts
-import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 
 const model = defineSketch({
-  settings: {context: "webgl2"},
-  sketch: async ({canvas, context}) => {
+  settings: { context: "webgl2" },
+  sketch: async ({ canvas, context }) => {
     const [gltf, sky] = await Promise.all([
       new GLTFLoader().loadAsync("/robot.glb"),
       new THREE.TextureLoader().loadAsync("/sky.jpg"),
     ])
 
-    const renderer = new THREE.WebGLRenderer({canvas, context})
+    const renderer = new THREE.WebGLRenderer({ canvas, context })
     const scene = new THREE.Scene()
     scene.add(gltf.scene)
     scene.background = sky
@@ -207,10 +207,10 @@ Effects like bloom run through an `EffectComposer`. It keeps its own copy of the
 renderer's:
 
 ```ts
-import {EffectComposer} from "three/addons/postprocessing/EffectComposer.js"
-import {OutputPass} from "three/addons/postprocessing/OutputPass.js"
-import {RenderPass} from "three/addons/postprocessing/RenderPass.js"
-import {UnrealBloomPass} from "three/addons/postprocessing/UnrealBloomPass.js"
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js"
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 
 renderer.setPixelRatio(1)
 renderer.setClearColor("#10131c")
@@ -223,7 +223,7 @@ composer.addPass(bloom)
 composer.addPass(output)
 
 return {
-  resize: ({canvasWidth, canvasHeight}) => {
+  resize: ({ canvasWidth, canvasHeight }) => {
     renderer.setSize(canvasWidth, canvasHeight, false)
     composer.setSize(canvasWidth, canvasHeight)
     camera.aspect = canvasWidth / canvasHeight
@@ -248,7 +248,7 @@ return {
 Most three.js tutorials fill the whole window and run their own loop. canvascraft does those parts, so swap them:
 
 | In the tutorial                                  | In a sketch                                       |
-|--------------------------------------------------|---------------------------------------------------|
+| ------------------------------------------------ | ------------------------------------------------- |
 | `document.body.appendChild(renderer.domElement)` | Leave it out, pass `canvas` and `context`         |
 | `window.addEventListener("resize", …)`           | The `resize` hook                                 |
 | `setPixelRatio(window.devicePixelRatio)`         | `setPixelRatio(1)`                                |
