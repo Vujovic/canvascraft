@@ -303,6 +303,7 @@ async function start<T extends ContextType, P extends ParamSchema>(
   }
 
   const destroy = () => {
+    loads++
     loop.stop()
     audio.destroy()
     state.hooks.unload?.(props)

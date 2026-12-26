@@ -439,6 +439,25 @@ it("drops an older async setup that finishes after a newer one", async () => {
   manager.destroy()
 })
 
+it("unloads an async setup that finishes after destroy, without rendering it", async () => {
+  let finishSetup = () => {}
+  const setup = new Promise<void>((resolve) => (finishSetup = resolve))
+  let renders = 0
+  let unloads = 0
+  const manager = await createSketch(mount(), () => () => {}, { dimensions: [100, 100] })
+
+  const reloading = manager.reload(async () => {
+    await setup
+    return { render: () => void renders++, unload: () => void unloads++ }
+  })
+  manager.destroy()
+  finishSetup()
+  await reloading
+
+  expect(unloads).toBe(1)
+  expect(renders).toBe(0)
+})
+
 describe("exporting params", () => {
   const withParams = (exportParams?: boolean) =>
     defineSketch({

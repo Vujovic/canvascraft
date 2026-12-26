@@ -1,5 +1,12 @@
 # @canvascraft/core
 
+## 0.14.2
+
+### Patch Changes
+
+- Fix sketches with an async setup still running after destroy(): a setup that finishes late is now unloaded instead of
+  rendered
+
 ## 0.14.1
 
 ### Patch Changes
