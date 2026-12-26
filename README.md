@@ -6,11 +6,12 @@ frames and seamless loops, with seeded randomness, noise and a set of helpers bu
 **[Documentation](https://canvascraft.njegos.dev)** · **[Examples](https://canvascraft.njegos.dev/examples/)** ·
 **[API reference](https://canvascraft.njegos.dev/api/)**
 
-| Package                                  |                                                                    |                                                                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [`@canvascraft/core`](./packages/core)   | The sketch engine and helpers. Plain TypeScript, works in any page | [![npm](https://img.shields.io/npm/v/@canvascraft/core)](https://www.npmjs.com/package/@canvascraft/core)   |
-| [`@canvascraft/panel`](./packages/panel) | A live params panel in plain DOM, no framework needed              | [![npm](https://img.shields.io/npm/v/@canvascraft/panel)](https://www.npmjs.com/package/@canvascraft/panel) |
-| [`@canvascraft/vue`](./packages/vue)     | `<Sketch>`, the params panel and `useSketch` for Vue 3.5+          | [![npm](https://img.shields.io/npm/v/@canvascraft/vue)](https://www.npmjs.com/package/@canvascraft/vue)     |
+| Package                                    |                                                                    |                                                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| [`@canvascraft/core`](./packages/core)     | The sketch engine and helpers. Plain TypeScript, works in any page | [![npm](https://img.shields.io/npm/v/@canvascraft/core)](https://www.npmjs.com/package/@canvascraft/core)     |
+| [`@canvascraft/panel`](./packages/panel)   | A live params panel in plain DOM, no framework needed              | [![npm](https://img.shields.io/npm/v/@canvascraft/panel)](https://www.npmjs.com/package/@canvascraft/panel)   |
+| [`@canvascraft/vue`](./packages/vue)       | `<Sketch>`, the params panel and `useSketch` for Vue 3.5+          | [![npm](https://img.shields.io/npm/v/@canvascraft/vue)](https://www.npmjs.com/package/@canvascraft/vue)       |
+| [`@canvascraft/svelte`](./packages/svelte) | `<Sketch>`, the params panel and `useSketch` for Svelte 5          | [![npm](https://img.shields.io/npm/v/@canvascraft/svelte)](https://www.npmjs.com/package/@canvascraft/svelte) |
 
 ## A whole sketch
 

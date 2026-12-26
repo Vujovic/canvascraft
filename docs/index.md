@@ -31,8 +31,8 @@ features:
   - title: Typed from end to end
     details: Settings, props and params all have types, so your editor knows what's there and catches typos.
     link: /api/
-  - title: Plain TypeScript, plus Vue
-    details: The core and the params panel run in any web page, with or without a framework. @canvascraft/vue adds a component and a composable.
+  - title: Plain TypeScript, plus Vue and Svelte
+    details: The core and the params panel run in any web page, with or without a framework. @canvascraft/vue and @canvascraft/svelte add a component and a composable.
     link: /guide/vue
 ---
 

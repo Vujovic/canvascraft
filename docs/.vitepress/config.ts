@@ -45,7 +45,10 @@ export default defineConfig({
         },
         {
           text: "Frameworks",
-          items: [{ text: "Vue", link: "/guide/vue" }],
+          items: [
+            { text: "Vue", link: "/guide/vue" },
+            { text: "Svelte", link: "/guide/svelte" },
+          ],
         },
         {
           text: "Advanced",

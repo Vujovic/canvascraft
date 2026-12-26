@@ -2,7 +2,7 @@
 
 The params panel turns a sketch's [params](./params) into live controls. It reads the params you declared, builds a
 control for each one, and adds undo, save, export and playback around them. It's plain DOM in its own package,
-`@canvascraft/panel`, so it works in any page, and `@canvascraft/vue` has it built in.
+`@canvascraft/panel`, so it works in any page, and `@canvascraft/vue` and `@canvascraft/svelte` have it built in.
 
 <script setup>
 import { createRandom, defineSketch, param } from "@canvascraft/core"
@@ -114,6 +114,25 @@ slot yourself. It takes `title`, `theme` and `collapsed` like `createPanel`, and
 ```vue
 <Sketch :sketch="tiles" v-slot="controls">
   <SketchPanel :controls="controls" title="Tiles" :collapsed="false"/>
+</Sketch>
+```
+
+### Svelte
+
+`@canvascraft/svelte` works the same way. Add `panel` to a `<Sketch>`:
+
+```svelte
+<Sketch sketch={tiles} panel />
+```
+
+Or leave out `panel` and put `SketchPanel` in the `children` snippet, with the same options. Its errors reach
+`<Sketch>`'s `onerror`:
+
+```svelte
+<Sketch sketch={tiles}>
+  {#snippet children(controls)}
+    <SketchPanel {controls} title="Tiles" collapsed={false} />
+  {/snippet}
 </Sketch>
 ```
 
