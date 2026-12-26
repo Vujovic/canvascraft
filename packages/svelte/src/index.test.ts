@@ -1,7 +1,11 @@
 import { expect, it } from "vitest"
 
-import * as svelte from "./index"
+import * as svelte from "./index.js"
 
 it("exports the public API", () => {
-  expect(Object.keys(svelte).sort()).toMatchInlineSnapshot(`[]`)
+  expect(Object.keys(svelte).sort()).toMatchInlineSnapshot(`
+    [
+      "useSketch",
+    ]
+  `)
 })
