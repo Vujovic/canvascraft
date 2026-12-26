@@ -4,12 +4,12 @@
 
 canvascraft is still pre-1.0, so only the latest release of each package gets security fixes. Fixes ship as a new release and aren't backported to older versions.
 
-| Package               | Supported          |
-| --------------------- | ------------------ |
-| `@canvascraft/core`   | Latest release     |
-| `@canvascraft/panel`  | Latest release     |
-| `@canvascraft/vue`    | Latest release     |
-| Any older version     | :x:                |
+| Package              | Supported      |
+| -------------------- | -------------- |
+| `@canvascraft/core`  | Latest release |
+| `@canvascraft/panel` | Latest release |
+| `@canvascraft/vue`   | Latest release |
+| Any older version    | :x:            |
 
 ## Reporting a Vulnerability
 
