@@ -28,8 +28,10 @@ const load = async (file: Blob) => {
 }
 
 const colorAt = async (video: HTMLVideoElement, time: number) => {
-  video.currentTime = time
-  await new Promise((resolve) => (video.onseeked = resolve))
+  await new Promise((resolve) => {
+    video.requestVideoFrameCallback(resolve)
+    video.currentTime = time
+  })
   const context = new OffscreenCanvas(1, 1).getContext("2d")!
   context.drawImage(video, 0, 0, 1, 1)
   return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]
