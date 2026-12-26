@@ -7,7 +7,9 @@ import type {
   HotkeyAction,
   ImageEncoding,
   NoParams,
+  ParamHistory,
   ParamSchema,
+  ParamValues,
   RecordFormat,
   RecordOptions,
   SketchDefinition,
@@ -64,6 +66,56 @@ export interface SketchControls<P extends ParamSchema = NoParams> {
   readonly error: unknown
   /** Readonly, reactive sketch state. */
   readonly state: Readonly<SketchState>
+  /**
+   * The params schema of the running sketch, reactive, so a panel can build one control per param. Empty for sketches
+   * without params.
+   *
+   * @example
+   * Object.entries(sketch.schema).map(([key, p]) => `${p.label ?? key}: ${p.kind}`)
+   */
+  readonly schema: Readonly<P>
+  /** Readonly, reactive param values. Change them with `setParams`. */
+  readonly params: Readonly<ParamValues<P>>
+  /**
+   * Changes params. Before the sketch has loaded, the values are kept and applied once it has.
+   * Throws on a value that doesn't fit, like the core store.
+   *
+   * @example
+   * sketch.setParams({ count: sketch.params.count + 1 })
+   */
+  setParams(changes: Partial<ParamValues<P>>): void
+  /**
+   * Puts params back to their starting values from the code, all of them or only `keys`. It's one undo step, and the
+   * new values are kept like any change. Does nothing before the sketch has loaded.
+   *
+   * @example
+   * sketch.resetParams(["count"])
+   */
+  resetParams(keys?: readonly (keyof P)[]): void
+  /**
+   * Loads params from saved JSON, like `manager.params.fromJSON`: plain values, or a whole `.json` file saved next to
+   * an export. It's one undo step. Throws on a value that doesn't fit. Does nothing before the sketch has loaded.
+   *
+   * @example
+   * sketch.loadParams(await file.text())
+   */
+  loadParams(json: string | Record<string, unknown>): void
+  /**
+   * Undo, redo, save and revert for the params, like `manager.history`. `begin` and `end` group changes into one undo
+   * step, for example a whole slider drag. `canUndo`, `canRedo` and `saved` are reactive, so buttons can follow them.
+   * Does nothing before the sketch has loaded.
+   *
+   * @example
+   * sketch.history.begin()
+   * sketch.setParams({ size: 4 })
+   * sketch.setParams({ size: 5 })
+   * sketch.history.end()
+   * sketch.history.undo()
+   */
+  readonly history: Pick<
+    ParamHistory,
+    "undo" | "redo" | "save" | "revert" | "begin" | "end" | "canUndo" | "canRedo" | "saved"
+  >
   /** Starts the loop. */
   play(): void
   /** Stops the loop. */
@@ -129,13 +181,25 @@ const shallowState = <S extends object>(initial: S): S => {
   return target
 }
 
+const touch = (value: unknown) => {
+  if (Array.isArray(value)) value.forEach(touch)
+  else if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    Object.values(value).forEach(touch)
+  }
+}
+
+const shapeOf = (schema: ParamSchema) => JSON.stringify(schema)
+
+const contextOf = (settings: { context?: ContextType }): ContextType => settings.context ?? "2d"
+
 const notReady = () => Promise.reject(new Error("[canvascraft] Sketch is not ready yet"))
 
 /**
  * Runs a sketch on a canvas you render yourself. Call it while a component initialises. The sketch is created once
- * the canvas exists, recreated when `canvas` gives a new element, and destroyed with the component. It's created in an
- * effect, so nothing runs during server-side rendering. `sketch` can be a definition; then `settings` are merged over
- * the definition's own.
+ * the canvas exists, reloaded when `sketch` gives a new function, updated when `settings` change, and destroyed with
+ * the component. It's created in an effect, so nothing runs during server-side rendering. `sketch` can be a
+ * definition; then `settings` are merged over the definition's own. A new params schema recreates the sketch, and
+ * param values carry over.
  *
  * @example
  * let canvas = $state<HTMLCanvasElement>()
@@ -146,16 +210,22 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
   sketch: () => SketchInput<T, P>,
   settings: () => SketchSettingsFor<T> = () => ({}) as SketchSettingsFor<T>,
 ): SketchControls<P> {
-  const resolve = (): SketchDefinition<T, P> => {
-    const input = sketch()
-    return typeof input === "function"
-      ? { sketch: input, settings: settings(), params: {} as P }
-      : { sketch: input.sketch, settings: { ...input.settings, ...settings() }, params: input.params }
-  }
+  const resolve = (input = sketch(), overrides = settings()): SketchDefinition<T, P> =>
+    typeof input === "function"
+      ? { sketch: input, settings: overrides, params: {} as P }
+      : { sketch: input.sketch, settings: { ...input.settings, ...overrides }, params: input.params }
+  const valuesOf = (schema: P) =>
+    Object.fromEntries(Object.entries(schema).map(([key, p]) => [key, p.value])) as ParamValues<P>
 
+  const first = untrack(() => resolve())
   let manager = $state.raw<SketchManager<T, P>>()
   let live: SketchManager<T, P> | undefined
   let error = $state.raw<unknown>()
+  let schema = $state.raw<P>({ ...first.params })
+  let params = $state.raw<ParamValues<P>>(valuesOf(first.params))
+  let generation = $state(0)
+  let carried: Record<string, unknown> = {}
+  const historyState = shallowState({ canUndo: false, canRedo: false, saved: false })
   const state = shallowState<SketchState>({
     time: 0,
     frame: 0,
@@ -184,16 +254,19 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
 
   $effect(() => {
     const element = canvas()
+    void generation
     if (!element) return
 
     let cancelled = false
     let current: SketchManager<T, P> | undefined
-    let unsubscribe: (() => void) | undefined
-    let unsubscribeErrors: (() => void) | undefined
+    const unsubscribers: (() => void)[] = []
 
     untrack(() => {
       error = undefined
-      createSketch(element, resolve())
+      const input = sketch()
+      const overrides = settings()
+      const initial = resolve(input, overrides)
+      createSketch(element, initial)
         .then((created) => {
           if (cancelled) {
             created.destroy()
@@ -202,22 +275,94 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
           current = created
           live = created
           manager = created
-          unsubscribe = created.subscribe((props) => Object.assign(state, pickState(props)))
-          unsubscribeErrors = created.onError((err) => (error = err))
+
+          const syncHistory = () => {
+            const { canUndo, canRedo, saved } = created.history
+            Object.assign(historyState, { canUndo, canRedo, saved })
+          }
+          unsubscribers.push(
+            created.subscribe((props) => Object.assign(state, pickState(props))),
+            created.onError((err) => (error = err)),
+            created.history.subscribe(syncHistory),
+          )
+          syncHistory()
+
+          const kept = Object.entries(carried).filter(([key]) => key in created.params.schema)
+          carried = {}
+          try {
+            created.params.set(Object.fromEntries(kept) as Partial<ParamValues<P>>)
+          } catch (err) {
+            console.warn(err)
+          }
+          schema = { ...created.params.schema }
+          params = { ...created.params.values }
+          unsubscribers.push(created.params.subscribe((values) => (params = { ...values })))
+
+          const latestInput = sketch()
+          const latestOverrides = settings()
+          if (latestInput === input && latestOverrides === overrides) return
+          const latest = resolve(latestInput, latestOverrides)
+          if (shapeOf(latest.params) !== shapeOf(initial.params)) {
+            generation++
+            return
+          }
+          created.update(latest.settings, { replace: true })
+          if (latest.sketch !== initial.sketch) return created.reload(latest.sketch)
         })
         .catch(fail)
     })
 
     return () => {
       cancelled = true
-      unsubscribe?.()
-      unsubscribeErrors?.()
+      for (const unsubscribe of unsubscribers) unsubscribe()
+      Object.assign(historyState, { canUndo: false, canRedo: false, saved: false })
+      if (current) carried = current.params.toJSON()
       current?.destroy()
       if (live === current) {
         live = undefined
         manager = undefined
       }
     }
+  })
+
+  let previous: { input: SketchInput<T, P>; overrides: SketchSettingsFor<T> } | undefined
+  let lastContext = contextOf(first.settings)
+
+  $effect(() => {
+    const input = sketch()
+    const overrides = settings()
+    touch(overrides)
+    const before = previous
+    previous = { input, overrides }
+    if (!before) return
+
+    untrack(() => {
+      const next = resolve(input, overrides)
+      const context = contextOf(next.settings)
+      if (context !== lastContext) {
+        lastContext = context
+        queueMicrotask(() => {
+          if (live && live.props.settings.context !== next.settings.context) {
+            console.warn("[canvascraft] `context` changed: render a new <canvas> (e.g. in a {#key} block) to apply it")
+          }
+        })
+        return
+      }
+
+      if (!live) return
+      const last = resolve(before.input, before.overrides)
+      if (shapeOf(next.params) !== shapeOf(last.params)) {
+        generation++
+        return
+      }
+      try {
+        live.update(next.settings, { replace: true })
+      } catch (err) {
+        fail(err)
+        return
+      }
+      if (next.sketch !== last.sketch) live.reload(next.sketch).catch(fail)
+    })
   })
 
   const report = (pending: Promise<Blob>) =>
@@ -234,12 +379,44 @@ export function useSketch<T extends ContextType = "2d", P extends ParamSchema = 
       return error
     },
     state,
-    play: () => manager?.play(),
-    pause: () => manager?.pause(),
-    togglePlay: () => manager?.togglePlay(),
-    render: () => manager?.render(),
-    exportFrame: (options) => report(manager?.exportFrame(options) ?? notReady()),
-    record: (options) => report(manager?.record(options) ?? notReady()),
-    seek: (time) => manager?.seek(time),
+    get schema() {
+      return schema
+    },
+    get params() {
+      return params
+    },
+    setParams: (changes) => {
+      if (live) live.params.set(changes)
+      else {
+        params = { ...params, ...changes }
+        Object.assign(carried, changes)
+      }
+    },
+    resetParams: (keys) => live?.params.reset(keys),
+    loadParams: (json) => live?.params.fromJSON(json),
+    history: {
+      undo: () => live?.history.undo(),
+      redo: () => live?.history.redo(),
+      save: () => live?.history.save(),
+      revert: () => live?.history.revert() ?? false,
+      begin: () => live?.history.begin(),
+      end: () => live?.history.end(),
+      get canUndo() {
+        return historyState.canUndo
+      },
+      get canRedo() {
+        return historyState.canRedo
+      },
+      get saved() {
+        return historyState.saved
+      },
+    },
+    play: () => live?.play(),
+    pause: () => live?.pause(),
+    togglePlay: () => live?.togglePlay(),
+    render: () => live?.render(),
+    exportFrame: (options) => report(live?.exportFrame(options) ?? notReady()),
+    record: (options) => report(live?.record(options) ?? notReady()),
+    seek: (time) => live?.seek(time),
   }
 }
