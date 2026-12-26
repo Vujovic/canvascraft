@@ -268,12 +268,13 @@ const compare = async (draw: (context: CanvasRenderingContext2D) => void) => {
   draw(real)
 
   const { context, toSvg } = createSvgRecorder(size, size, "px")
+  context.fillStyle = "#ffffff"
+  context.fillRect(0, 0, size, size)
   const restore = recordPath2D()
   draw(context)
   restore()
-  const svg = toSvg().replace(">", `><rect width="${size}" height="${size}" fill="#ffffff"/>`)
   const image = new Image()
-  image.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }))
+  image.src = URL.createObjectURL(new Blob([toSvg()], { type: "image/svg+xml" }))
   await image.decode()
 
   const expected = pixels(canvas)

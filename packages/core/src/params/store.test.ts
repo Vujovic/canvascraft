@@ -59,10 +59,10 @@ describe("JSON", () => {
   it("round-trips values and skips keys the schema doesn't have", () => {
     const params = createParamStore(schema())
     params.set({ count: 30, at: [1, 2] })
-    const saved = JSON.stringify(params.toJSON())
+    const saved = JSON.stringify({ removed: 1, ...params.toJSON() })
 
     const other = createParamStore(schema())
-    other.fromJSON(saved.replace("{", '{"removed":1,'))
+    other.fromJSON(saved)
     expect(other.values).toEqual({ count: 30, on: true, at: [1, 2] })
   })
 
