@@ -1,5 +1,17 @@
 # @canvascraft/panel
 
+## 0.3.0
+
+### Minor Changes
+
+- Drop a .json file saved next to an export onto the sketch to load its params, as one undo step. The canvas gets an
+  outline while a file is dragged over it. Works for sketches with params, also while the panel is collapsed.
+
+  Record has its own pickers: a ZIP of PNGs, JPEGs, WebPs or SVGs, or a GIF, and a scale. The pickers next to Export now
+  only change Export. While recording, the pickers make room for the cancel button.
+
+  The Settings section starts folded. Click its heading to open it.
+
 ## 0.2.0
 
 ### Minor Changes

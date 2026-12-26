@@ -3,7 +3,6 @@ import { el } from "./dom"
 import { icon } from "./icons"
 import { button, group, groupLabel } from "./theme"
 
-import type { Dropdown } from "./dropdown"
 import type {
   ContextType,
   ImageEncoding,
@@ -20,17 +19,52 @@ const formats: { value: ImageEncoding; label: string }[] = [
   { value: "image/svg+xml", label: "SVG" },
 ]
 
-const recordFormats: { value: RecordFormat; label: string }[] = [
-  { value: "zip", label: "ZIP" },
-  { value: "gif", label: "GIF" },
+const recordings: { recordFormat: RecordFormat; encoding?: ImageEncoding; label: string }[] = [
+  ...formats.map(({ value, label }) => ({ recordFormat: "zip" as const, encoding: value, label: `ZIP of ${label}s` })),
+  { recordFormat: "gif", label: "GIF" },
 ]
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError"
 
 /**
- * The panel's export groups. "Export frame" saves the current frame with a picked format and scale. "Export animation"
- * records a looping sketch as a ZIP or GIF, and its button cancels while recording. Picks start from the sketch's
- * settings and only change what the panel exports. Errors go to `onError`; a cancelled recording isn't one.
+ * A dropdown of export scales: 1×, 2×, 4× and the sketch's own. Starts on the sketch's own scale until one is picked.
+ *
+ * @example
+ * const scale = createScale("Scale")
+ * scale.show(3)
+ * scale.value() // 3
+ */
+function createScale(label: string): { element: HTMLElement; value: () => number; show: (own: number) => void } {
+  const element = el("span", { display: "contents" })
+  let options: number[] = []
+  let own = 1
+  let picked: number | undefined
+  let dropdown = createDropdown([], () => {})
+  const value = () => picked ?? own
+
+  const show = (next: number) => {
+    own = next
+    const scales = [...new Set([1, 2, 4, own, value()])].sort((a, b) => a - b)
+    if (scales.join() !== options.join()) {
+      options = scales
+      dropdown = createDropdown(
+        scales.map((s) => `${s}×`),
+        (index) => (picked = scales[index]),
+      )
+      dropdown.select.setAttribute("aria-label", label)
+      element.replaceChildren(dropdown.element)
+    }
+    dropdown.show(options.indexOf(value()))
+  }
+
+  return { element, value, show }
+}
+
+/**
+ * The panel's export groups. "Export frame" saves the current frame, "Export animation" records a looping sketch as a
+ * ZIP of images or a GIF. While it records, its pickers make room for a wide cancel button. Each group has its own format
+ * and scale. Picks start from the sketch's settings and only change what the panel exports. Errors go to `onError`; a
+ * cancelled recording isn't one.
  *
  * @example
  * settings.content.append(createExport(manager, console.error).element)
@@ -39,31 +73,36 @@ export function createExport<T extends ContextType, P extends ParamSchema>(
   manager: SketchManager<T, P>,
   onError: (error: unknown) => void,
 ): { element: HTMLElement; destroy: () => void } {
-  const settings = () => manager.props.settings
-  const picked: { encoding?: ImageEncoding; exportPixelRatio?: number; recordFormat?: RecordFormat } = {}
-  const encoding = () => picked.encoding ?? settings().encoding ?? "image/png"
-  const scale = () => picked.exportPixelRatio ?? settings().exportPixelRatio ?? 1
-  const recordFormat = () => picked.recordFormat ?? settings().recordFormat ?? "zip"
-  const scales = () => [...new Set([1, 2, 4, settings().exportPixelRatio ?? 1])].sort((a, b) => a - b)
+  let own = manager.props.settings
+  let saving = false
+  let pickedFormat: ImageEncoding | undefined
+  let pickedRecording: (typeof recordings)[number] | undefined
+  const ownEncoding = () => own.encoding ?? "image/png"
+  const encoding = () => pickedFormat ?? ownEncoding()
+  const recordingPick = () =>
+    pickedRecording ??
+    recordings.find(({ encoding }) => encoding === (own.recordFormat === "gif" ? undefined : ownEncoding()))
 
   const exportButton = el("button", {}, icon("download", 14), "Export")
   exportButton.type = "button"
   exportButton.addEventListener("click", () => {
-    manager.exportFrame({ encoding: encoding(), exportPixelRatio: scale() }).catch(onError)
+    saving = true
+    manager
+      .exportFrame({ encoding: encoding(), exportPixelRatio: scale.value() })
+      .catch(onError)
+      .finally(() => {
+        saving = false
+        show(manager.props)
+      })
   })
 
   const format = createDropdown(
     formats.map((f) => f.label),
-    (index) => {
-      picked.encoding = formats[index]?.value
-      show(manager.props)
-    },
+    (index) => (pickedFormat = formats[index]?.value),
   )
   format.select.setAttribute("aria-label", "Image format")
 
-  let scaleDropdown: Dropdown | undefined
-  let scaleOptions: number[] = []
-  const scaleSlot = el("span", { display: "contents" })
+  const scale = createScale("Scale")
 
   let recording: AbortController | undefined
   let progress = 0
@@ -77,9 +116,9 @@ export function createExport<T extends ContextType, P extends ParamSchema>(
     progress = 0
     manager
       .record({
-        encoding: encoding(),
-        exportPixelRatio: scale(),
-        recordFormat: recordFormat(),
+        encoding: recordingPick()?.encoding,
+        exportPixelRatio: recordScale.value(),
+        recordFormat: recordingPick()?.recordFormat,
         signal: controller.signal,
         onProgress: (p) => {
           progress = p
@@ -95,54 +134,43 @@ export function createExport<T extends ContextType, P extends ParamSchema>(
   })
 
   const recordDropdown = createDropdown(
-    recordFormats.map((f) => f.label),
-    (index) => {
-      picked.recordFormat = recordFormats[index]?.value
-      show(manager.props)
-    },
+    recordings.map((r) => r.label),
+    (index) => (pickedRecording = recordings[index]),
   )
   recordDropdown.select.setAttribute("aria-label", "Record format")
+  const recordScale = createScale("Record scale")
+  const recordPickers = el("span", { display: "contents" }, recordDropdown.element, recordScale.element)
 
   const frameGroup = el(
     "div",
     group,
     el("span", groupLabel, "Export frame"),
-    el("div", { display: "flex", gap: "4px" }, exportButton, format.element, scaleSlot),
+    el("div", { display: "flex", gap: "4px" }, exportButton, format.element, scale.element),
   )
   const animationGroup = el(
     "div",
     group,
     el("span", groupLabel, "Export animation"),
-    el("div", { display: "flex", gap: "4px" }, recordButton, recordDropdown.element),
+    el("div", { display: "flex", gap: "4px" }, recordButton, recordPickers),
   )
   const element = el("div", { display: "flex", flexDirection: "column", gap: "8px" }, frameGroup, animationGroup)
   element.className = "canvascraft-export"
 
   const show = (props: SketchProps<T, P>) => {
-    const options = scales()
-    if (options.join() !== scaleOptions.join()) {
-      scaleOptions = options
-      scaleDropdown = createDropdown(
-        options.map((s) => `${s}×`),
-        (index) => {
-          picked.exportPixelRatio = scaleOptions[index]
-          show(manager.props)
-        },
-      )
-      scaleDropdown.select.setAttribute("aria-label", "Scale")
-      scaleSlot.replaceChildren(scaleDropdown.element)
-    }
-    format.show(formats.findIndex((f) => f.value === encoding()))
-    scaleDropdown?.show(scaleOptions.indexOf(scale()))
-    recordDropdown.show(recordFormats.findIndex((f) => f.value === recordFormat()))
-
     const busy = props.exporting || props.recording
+    if (!busy && !saving && !recording) own = props.settings
+    format.show(formats.findIndex((f) => f.value === encoding()))
+    scale.show(own.exportPixelRatio ?? 1)
+    recordDropdown.show(recordings.findIndex((r) => r === recordingPick()))
+    recordScale.show(own.exportPixelRatio ?? 1)
+
     exportButton.disabled = busy
     Object.assign(exportButton.style, button(busy), { flex: "1" })
 
     const blocked = props.exporting && !recording
     recordButton.disabled = blocked
     Object.assign(recordButton.style, button(blocked), { flex: "1" })
+    recordPickers.style.display = recording ? "none" : "contents"
     recordLabel.textContent = recording ? `Cancel · ${Math.round(progress * 100)}%` : "Record"
 
     const loops = Number.isFinite(props.duration) && props.totalFrames > 0

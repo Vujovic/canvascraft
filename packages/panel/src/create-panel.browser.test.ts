@@ -464,11 +464,11 @@ describe("settings", () => {
     return { manager, settings, tool, file: settings.querySelector<HTMLInputElement>("input[type=file]")! }
   }
 
-  it("is open, and has no history tools for a sketch without params", async () => {
+  it("starts folded, and has no history tools for a sketch without params", async () => {
     const manager = await createSketch(mount(), () => () => {})
     const settings = createPanel(manager, { collapsed: false }).element.querySelector("details")!
 
-    expect(settings.open).toBe(true)
+    expect(settings.open).toBe(false)
     expect(settings.querySelector("[aria-label=Undo]")).toBeNull()
     manager.destroy()
   })
@@ -560,19 +560,82 @@ describe("export groups", () => {
       )
     })
     const onError = vi.fn()
-    const animation = groups(createPanel(manager, { onError }))[1]!
+    const panel = createPanel(manager, { onError, collapsed: false })
+    panel.element.querySelector("details")!.open = true
+    const animation = groups(panel)[1]!
     const record = animation.querySelector("button")!
-    const format = animation.querySelector("select")!
+    const [format, scale] = animation.querySelectorAll("select")
 
-    format.selectedIndex = 1
-    format.dispatchEvent(new Event("change"))
+    expect([...format!.options].map((option) => option.text)).toEqual([
+      "ZIP of PNGs",
+      "ZIP of JPEGs",
+      "ZIP of WebPs",
+      "ZIP of SVGs",
+      "GIF",
+    ])
+    format!.selectedIndex = 4
+    format!.dispatchEvent(new Event("change"))
+    scale!.selectedIndex = 1
+    scale!.dispatchEvent(new Event("change"))
     record.click()
-    expect(options.recordFormat).toBe("gif")
+    expect(options).toMatchObject({ recordFormat: "gif", encoding: undefined, exportPixelRatio: 2 })
     options.onProgress!(0.5)
     expect(record.textContent).toBe("Cancel · 50%")
+    expect(format!.checkVisibility()).toBe(false)
     record.click()
     await vi.waitFor(() => expect(record.textContent).toBe("Record"))
+    expect(format!.checkVisibility()).toBe(true)
     expect(onError).not.toHaveBeenCalled()
+    manager.destroy()
+  })
+
+  it("starts the record pickers from the settings, and keeps them apart from the frame pickers", async () => {
+    const manager = await createSketch(mount(), () => () => {}, {
+      ...loop,
+      encoding: "image/webp",
+      exportPixelRatio: 2,
+    })
+    const record = vi.spyOn(manager, "record").mockResolvedValue(new Blob())
+    const [frame, animation] = groups(createPanel(manager))
+    const [frameFormat] = frame!.querySelectorAll("select")
+    const [format, scale] = animation!.querySelectorAll("select")
+
+    expect([format!.selectedIndex, scale!.selectedIndex]).toEqual([2, 1])
+    frameFormat!.selectedIndex = 3
+    frameFormat!.dispatchEvent(new Event("change"))
+    animation!.querySelector("button")!.click()
+    expect(record.mock.lastCall![0]).toMatchObject({
+      encoding: "image/webp",
+      exportPixelRatio: 2,
+      recordFormat: "zip",
+    })
+    await vi.waitFor(() => expect(animation!.querySelector("button")!.textContent).toBe("Record"))
+    manager.update({ recordFormat: "gif" })
+    await vi.waitFor(() => expect(format!.selectedIndex).toBe(4))
+    expect(frameFormat!.selectedIndex).toBe(3)
+    manager.destroy()
+  })
+
+  it("the frame pickers stay put while a recording uses other settings", async () => {
+    const manager = await createSketch(mount(), () => () => {}, loop)
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+    const [frame, animation] = groups(createPanel(manager))
+    const [frameFormat, frameScale] = frame!.querySelectorAll("select")
+    const [format, scale] = animation!.querySelectorAll("select")
+    format!.selectedIndex = 1
+    format!.dispatchEvent(new Event("change"))
+    scale!.selectedIndex = 2
+    scale!.dispatchEvent(new Event("change"))
+    const seen = new Set<string>()
+    manager.subscribe((props) => {
+      if (props.recording) seen.add(`${frameFormat!.value} ${frameScale!.value}`)
+    })
+
+    const button = animation!.querySelector("button")!
+    button.click()
+    await vi.waitFor(() => expect(button.textContent).toBe("Record"), { timeout: 5000 })
+    expect([...seen]).toEqual(["PNG 1×"])
+    vi.restoreAllMocks()
     manager.destroy()
   })
 

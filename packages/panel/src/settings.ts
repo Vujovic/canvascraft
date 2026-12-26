@@ -5,8 +5,9 @@ import { button, colors } from "./theme"
 import type { ContextType, ParamSchema, SketchManager } from "@canvascraft/core"
 
 /**
- * The panel's collapsible Settings section. For sketches with params it starts with Undo, Redo, Save, Load (the saved
- * copy), Reset and Open (a `.json` file, like the one saved next to an export). Later rows go in `content`.
+ * The panel's Settings section, folded until you click its heading. For sketches with params it starts with Undo, Redo,
+ * Save, Load (the saved copy), Reset and Open (a `.json` file, like the one saved next to an export). Later rows go in
+ * `content`. `open` loads a file the same way the Open button does.
  *
  * @example
  * const settings = createSettings(manager)
@@ -14,7 +15,7 @@ import type { ContextType, ParamSchema, SketchManager } from "@canvascraft/core"
  */
 export function createSettings<T extends ContextType, P extends ParamSchema>(
   manager: SketchManager<T, P>,
-): { element: HTMLElement; content: HTMLElement; destroy: () => void } {
+): { element: HTMLElement; content: HTMLElement; open: (file: File) => Promise<void>; destroy: () => void } {
   const { history, params } = manager
 
   const tool = (name: Parameters<typeof icon>[0], label: string, run: () => void, iconOnly = false) => {
@@ -76,7 +77,6 @@ export function createSettings<T extends ContextType, P extends ParamSchema>(
 
   const summary = el("summary", { margin: "0", cursor: "pointer", color: colors.muted }, "Settings")
   const element = el("details", { padding: "8px 12px 10px", borderTop: `1px solid ${colors.border}` }, summary, content)
-  element.open = true
   element.className = "canvascraft-settings"
 
   const show = () => {
@@ -86,5 +86,5 @@ export function createSettings<T extends ContextType, P extends ParamSchema>(
   }
   show()
 
-  return { element, content, destroy: history.subscribe(show) }
+  return { element, content, open, destroy: history.subscribe(show) }
 }

@@ -1,4 +1,5 @@
 import { el } from "./dom"
+import { createDrop } from "./drop"
 import { createExport } from "./export"
 import { icon } from "./icons"
 import { createKeys } from "./keys"
@@ -44,7 +45,8 @@ export interface Panel {
 
 /**
  * Adds a params panel for a sketch. It floats over the top-right corner of the canvas's parent, and works without any
- * framework. If the parent isn't positioned yet, it gets `position: relative` until the panel is destroyed.
+ * framework. If the parent isn't positioned yet, it gets `position: relative` until the panel is destroyed. For sketches
+ * with params, a `.json` file saved next to an export can be dropped on the sketch to load it.
  *
  * @example
  * const manager = await createSketch(canvas, sketch)
@@ -128,6 +130,17 @@ export function createPanel<T extends ContextType, P extends ParamSchema>(
   if (getComputedStyle(parent).position === "static") parent.style.position = "relative"
   parent.append(element)
 
+  const { canvas } = manager.props
+  const hasParams = Object.keys(manager.params.schema).length > 0
+  const { outline, outlineOffset } = canvas.style
+  const highlight = (on: boolean) => {
+    canvas.style.outline = on ? `2px solid ${getComputedStyle(element).accentColor}` : outline
+    canvas.style.outlineOffset = on ? "-2px" : outlineOffset
+  }
+  const drop = hasParams
+    ? createDrop(canvas.parentElement ?? canvas, (file) => void settings.open(file), highlight)
+    : undefined
+
   let destroyed = false
   return {
     element,
@@ -144,6 +157,7 @@ export function createPanel<T extends ContextType, P extends ParamSchema>(
       settings.destroy()
       keys.destroy()
       exports.destroy()
+      drop?.destroy()
       element.remove()
       parent.style.position = oldPosition
     },

@@ -38,7 +38,8 @@ and still use everything on this page._
 ## Perfect loop
 
 Wobbly rings that loop forever without a jump. `random.loopNoise` walks in a circle through noise as `playhead` goes
-from 0 to 1, so the last frame leads straight back into the first. Press Record in the panel to save the 4-second loop.
+from 0 to 1, so the last frame leads straight back into the first. To save the 4-second loop, open
+the panel's Settings and press Record.
 
 <div style="height: 480px">
   <ClientOnly>

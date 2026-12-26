@@ -1,5 +1,14 @@
 # @canvascraft/vue
 
+## 0.6.5
+
+### Patch Changes
+
+- <Sketch panel> and <SketchPanel> get the new panel: drop a params .json onto the sketch to load it, separate format and
+  scale pickers for Record, and a Settings section that starts folded.
+- Updated dependencies
+  - @canvascraft/panel@0.3.0
+
 ## 0.6.4
 
 ### Patch Changes

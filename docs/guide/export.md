@@ -21,7 +21,7 @@ Press **⌘/Ctrl+Shift+E** to record an animation, and **Esc** to cancel. Record
 every frame of one loop, one by one at exactly your `fps`, and downloads them as numbered PNGs in a zip: `000.png`,
 `001.png`, and so on.
 
-Try it with the panel on this sketch: Record saves its 4-second loop.
+Try it on this sketch: click the **+** to open the panel, then **Settings**. **Record** saves its 4-second loop.
 
 <script setup>
 import { defineSketch, easeInOutCubic, pingPong } from "@canvascraft/core"
@@ -183,6 +183,8 @@ whole file back to load the params:
 manager.params.fromJSON(await file.text())
 ```
 
+With the [params panel](./panel) on, you can drop the `.json` onto the sketch instead.
+
 ## Change one export
 
 The settings above apply to every export. To change one export only, pass the same options to the call:
@@ -196,9 +198,9 @@ await manager.record({ recordFormat: "gif" })
 `exportFrame()` takes `encoding`, `encodingQuality` and `exportPixelRatio`. `record()` takes those too, plus
 `recordFormat`. The sketch's settings stay as they were.
 
-The [params panel](./panel) uses these options. Next to Export, it has a picker for the format (PNG, JPEG, WebP or
-SVG) and the scale (1×, 2× or 4×). Next to Record, there's one for ZIP or GIF. They start at the sketch's settings and
-only change the panel's buttons; the hotkeys keep using the settings.
+The [params panel](./panel) uses these options. Next to Export, it has pickers for the format (PNG, JPEG, WebP or SVG)
+and the scale (1×, 2× or 4×). Record has its own two: a ZIP of images in any of those formats or a GIF, and the scale.
+They start at the sketch's settings and only change the button next to them; the hotkeys keep using the settings.
 
 ## Hotkeys
 

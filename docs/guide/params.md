@@ -81,8 +81,8 @@ const grid = defineSketch({
   </ClientOnly>
 </div>
 
-The panel also has undo, redo, save, reset and export buttons, and lists the hotkeys. The
-[Params panel](./panel) page shows how to add it to your own pages.
+The panel's **Settings** section has undo, redo, save, reset and export buttons, and the keyboard icon lists the
+hotkeys. The [Params panel](./panel) page shows how to add it to your own pages.
 
 ## Kinds of params
 
