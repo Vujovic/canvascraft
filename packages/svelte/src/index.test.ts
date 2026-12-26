@@ -6,6 +6,7 @@ it("exports the public API", () => {
   expect(Object.keys(svelte).sort()).toMatchInlineSnapshot(`
     [
       "Sketch",
+      "SketchPanel",
       "useSketch",
     ]
   `)
